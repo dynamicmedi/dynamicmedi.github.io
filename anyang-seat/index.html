@@ -171,28 +171,32 @@ const text=z=>{const i=z.id,n=+i.replace(/\D/g,''),f=z.cam.f,r=[];
  return r};
 
 /* 좌석 배치: KBL 예매창 화면을 읽어 옮김. 칸 번호는 관중이 코트를 볼 때 오른쪽이 +.
-   1층·플로어는 코트 중앙이 0(한 칸 0.375m), 19구역은 왼쪽 끝이 0. 4구역 A~C열의 바깥쪽 끝은 화면이 잘려 2구역과 대칭으로 채움 */
+   1층·플로어는 코트 중앙이 0(한 칸 0.375m), 2층은 왼쪽 끝이 0. 4구역 A~C열과 8구역 A·B열의 바깥쪽 끝은 화면이 잘려 2구역과 대칭으로 채움.
+   좌석번호는 코트를 볼 때 오른쪽 끝이 1번: 7구역 D·E열 14·15번, 22구역 J열 12번·K열 5·6·16번 티켓으로 확인 */
 const seq=(...r)=>r.flatMap(([a,b,d=1])=>Array.from({length:Math.round((b-a)/d)+1},(_,i)=>a+i*d)),neg=l=>l.map(v=>-v).reverse(),H3=[[1.5,17.5]],M3=[[5.5,17.5]];
 const L2=[['A',seq([32.5,49.5])],['B',seq([22.5,25.5],[27.5,30.5],[32.5,49.5])],['C',seq([22.5,46.5])],['D',seq([22.5,43.5])],['E',seq([22.5,39.5])],['F',seq([22.5,31.5])],['G',seq([22.5,31.5])],['H',seq([22.5,25.5])]];
 const both=h=>[...neg(seq(...h)),...seq(...h)],T2=[23,25,28,30];
 const LAY={
 '19':[...'ABCD'].map(r=>[r,seq([0,13])]).concat([['E',seq([0,14])]],[...'FG'].map(r=>[r,seq([0,21])]),[...'HIJ'].map(r=>[r,seq([0,22])]),[['K',seq([0,23])]],[...'LMN'].map(r=>[r,seq([9,23])])),
-'2':L2,'4':L2.map(([r,c])=>[r,neg(c)]),
+'22':[...[...'AB'].map(r=>[r,seq([7,26])]),...[...'CD'].map(r=>[r,seq([7,27])]),['E',seq([7,28])],['F',seq([0,28])],['G',seq([0,29])],...[...'HI'].map(r=>[r,seq([0,30])]),['J',seq([0,31])],...[...'KL'].map(r=>[r,seq([0,32])]),['M',seq([0,33])],['N',seq([0,30])]],
+'2':L2,'8':L2.map(([r,c])=>[r,neg(r=='F'?seq([22.5,34.5]):c)]),'4':L2.map(([r,c])=>[r,neg(c)]),
 '3':[['B',[-16.5,-15.5,-14.5,-13.5,-11.5,-10.5,-8.5,-7.5,-6.5,-5.5,6.5,7.5,8.5,9.5,11.5,12.5,14.5,15.5,16.5,17.5]],...[...'CDE'].map(r=>[r,both(M3)]),...[...'FGH'].map(r=>[r,both(H3)])],
 S2:[['A',T2]],S4:[['A',neg(T2)]],S3:[['A',[-16,-14,-11,-8,-6,7,9,12,15,17]]],
 R1:[...'AB'].map(r=>[r,seq([4.9,32.9,2],[35.6,39.6,2])]),R2:[...'AB'].map(r=>[r,neg(seq([5,39,2]))])};
+LAY['7']=LAY['3'];LAY.G7=LAY.S3;LAY.G8=LAY.S4;
+const OK=['7','22'],WD={'19':[90,68,24],'22':[158,132,34]};
 const lay=()=>LAY[S.sel],ri=l=>l.charCodeAt(0)-65,PX=.375;
 const at=()=>{const l=lay();if(!l)return null;let [r,k]=S.at[S.sel]||[];if(!l[r]){r=l.length>>1;k=null}const c=l[r][1];if(k==null||k<0||k>=c.length)k=c.length>>1;return{r,k,row:l[r][0],i:ri(l[r][0]),c:c[k]}};
-const ang=t=>{const o=12.5+t.i*8.5/13,a=rad(79);return 88.8-(t.c+.5)*.53/Math.hypot((14+o)*Math.sin(a),(7.5+o)*Math.cos(a))*180/Math.PI};
-const seatName=()=>{const t=at(),z=by(S.sel);return`${t.row}열 왼쪽에서 ${t.k+1}번째${z.g=='tb'?' 테이블':''}`};
+const ang=t=>{const [a,b,n]=WD[S.sel];return a-1-(t.c+.5)/n*(a-b-2)};
+const seatName=()=>{const t=at(),z=by(S.sel);return`${t.row}열 ${lay()[t.r][1].length-t.k}번${z.g=='tb'?' 테이블':''}`};
 let zoom=false;
 
 /* 자리의 실제 좌표(m): 코트 중앙이 0, x는 홈 골대 쪽, z는 벤치 쪽 */
 const off=(f,r)=>f==1?[3.5+r*6,1.9+r*2.6]:[12.5+r*8.5,6.2+r*4.4];
 const eye=()=>{const z=by(S.sel),q=z.cam,t=at();
- if(t&&S.sel=='19'){const [o,h]=off(2,t.i/13),a=rad(ang(t));return[Math.cos(a)*(14+o),h,Math.sin(a)*(7.5+o)]}
+ if(t&&q.f==2){const [o,h]=off(2,t.i/13),a=rad(ang(t));return[Math.cos(a)*(14+o),h,Math.sin(a)*(7.5+o)]}
  if(t&&z.g=='fl')return[-t.c*PX,1.25,-9.05-t.i*.72];
- if(t){const [o,h]=off(1,t.i/9);return[-t.c*PX,h,-7.5-o]}
+ if(t){const [o,h]=off(1,t.i/9);const m=q.s=='T'?-1:1;return[m*t.c*PX,h,m*(7.5+o)]}
  if(q.f==0)return[q.x,1.25,q.y];
  const [o,h]=off(q.f,q.one?0:[2/13,.5,q.s=='B'?(S.sel=='7'?8/9:7/9):1][S.row]);
  if(q.a!=null)return[Math.cos(rad(q.a))*(14+o),h,Math.sin(rad(q.a))*(7.5+o)];
@@ -208,9 +212,9 @@ function drawMap(){
  $('map').innerHTML=h+`<g pointer-events="none"><path id="cn" fill="url(#cone)"/><path id="so" fill="none" stroke="#fff" stroke-width="3.500" stroke-linejoin="round"/><circle id="dt" r="5.500" fill="#fff" stroke="#12090b" stroke-width="2"/></g>`;
 }
 function cone(){const z=by(S.sel);let x=z.tx,y=z.ty;const t=at(),w=t&&Math.abs(t.c);
- if(t&&S.sel=='19')[x,y]=pt(139+t.i/13*56,ang(t));
+ if(t&&z.cam.f==2)[x,y]=pt(139+t.i/13*56,ang(t));
  else if(t&&z.g=='fl'){x=200-t.c*PX/14*75;y=147+t.i*8}
- else if(t){x=200-Math.sign(t.c)*(w<20?w*39/18:42+(w-22.5)*58/27);y=z.g=='tb'?130:109-t.i*5}
+ else if(t){const m=z.cam.s=='T'?-1:1;x=200+m*Math.sign(t.c)*(w<20?w*39/18:42+(w-22.5)*58/27);y=200+m*(z.g=='tb'?70:91+t.i*5)}
  else if(z.cam.a!=null){const r=z.cam.one?139:(BO.includes(z.id)||z.id=='12'?[161,161,161]:[139,139,139])[S.row];[x,y]=pt(r,z.cam.a)}
  else if(z.cam.s=='T')y=z.cam.one?135:109;else if(z.cam.s=='B')y=z.cam.one?265:291;else if(z.cam.s=='L')x=98;else if(z.cam.s=='R')x=302;
  else if(z.id=='CZ')y=242;else if(z.id[0]=='R')y=158;else x=z.id=='P1'?122:278;
@@ -234,11 +238,11 @@ let gm,gz='';
 function drawGrid(){
  const l=lay(),z=by(S.sel),tb=z.g=='tb',all=l.flatMap(r=>r[1]),lo=Math.min(...all),hi=Math.max(...all),wd=tb||z.g=='fl'?2:1,cw=wd==2?13:24,rh=l.length>10?21:l.length>3?27:40,w=cw*wd,W=Math.ceil((hi-lo+wd)*cw)+8,H=8+l.length*rh+(S.sel=='3'?18:0),t=at(),X=c=>4+(c-lo)*cw,Y=i=>4+i*rh;
  gm={X,Y,w,rh,l};let h='',n='';
- l.forEach(([r,c],i)=>{n+=`<text x="10" y="${Y(i)+rh/2+5}" font-size="14">${r}</text>`;c.forEach((v,k)=>{const on=i==t.r&&k==t.k,x=X(v)+w/2;h+=`<rect x="${f1(x-w/2+1)}" y="${Y(i)+1}" width="${w-2}" height="${rh-2}" rx="4" fill="${on?'#fff':G[z.g][1]}" ${on?'stroke="#ffd2da" stroke-width="3"':''}/><text x="${f1(x)}" y="${Y(i)+rh/2+4.5}" font-size="13" ${on?'style="fill:#1a0c10"':''}>${k+1}</text>`})});
+ l.forEach(([r,c],i)=>{n+=`<text x="10" y="${Y(i)+rh/2+5}" font-size="14">${r}</text>`;c.forEach((v,k)=>{const on=i==t.r&&k==t.k,x=X(v)+w/2;h+=`<rect x="${f1(x-w/2+1)}" y="${Y(i)+1}" width="${w-2}" height="${rh-2}" rx="4" fill="${on?'#fff':G[z.g][1]}" ${on?'stroke="#ffd2da" stroke-width="3"':''}/><text x="${f1(x)}" y="${Y(i)+rh/2+4.5}" font-size="13" ${on?'style="fill:#1a0c10"':''}>${c.length-k}</text>`})});
  if(S.sel=='3'){n+=`<text x="10" y="${Y(l.length)+13}" font-size="14">I</text>`;h+=`<rect x="4" y="${Y(l.length)+3}" width="${W-8}" height="11" rx="3" fill="#45393c"/>`}
  for(const [i,b,ww] of [['rl',n,22],['sg',h,W]]){const e=$(i);e.setAttribute('width',ww);e.setAttribute('height',H);e.innerHTML=b}
  const q=$('sc'),x=X(t.c)+w/2;if(gz!=S.sel){gz=S.sel;q.scrollLeft=x-q.clientWidth/2}else if(x<q.scrollLeft+w||x>q.scrollLeft+q.clientWidth-w)q.scrollTo({left:x-q.clientWidth/2,behavior:calm()?'auto':'smooth'});
- $('gp').textContent=`옆으로 밀면 나머지 자리가 나옵니다. 좌석 위 숫자는 왼쪽부터 센 순서이며, 실제 티켓의 좌석번호와 다를 수 있습니다. 좌석 배치는 KBL 예매창과 같습니다.${S.sel=='3'?' I열은 예매창에 좌석 칸이 나뉘어 있지 않아 고를 수 없습니다.':S.sel=='4'?' A~C열 바깥쪽 끝은 2구역과 대칭으로 추정했습니다.':''}`;
+ $('gp').textContent=`옆으로 밀면 나머지 자리가 나옵니다. 번호는 코트를 볼 때 오른쪽 끝이 1번입니다. ${OK.includes(S.sel)?'이 구역은 실제 티켓으로 확인했습니다.':'7·22구역 티켓에서 확인한 규칙이며, 이 구역은 아직 티켓으로 확인하지 못했습니다.'}${S.sel=='3'?' I열은 예매창에 좌석 칸이 나뉘어 있지 않아 고를 수 없습니다.':S.sel=='4'?' A~C열 바깥쪽 끝은 2구역과 대칭으로 추정했습니다.':S.sel=='8'?' A·B열 바깥쪽 끝은 2구역과 대칭으로 추정했습니다.':''}`;
 }
 const sit=(r,k)=>{const t=at();if(t.r==r&&t.k==k)return;S.at[S.sel]=[r,k];yaw=0;save();draw();V?.go()};
 const near=(r,c)=>{const l=lay()[r][1];let b=0;l.forEach((v,i)=>{if(Math.abs(v-c)<Math.abs(l[b]-c))b=i});return b};
@@ -328,7 +332,7 @@ const seats=[],step=std('#4a3d40',.95),D2=8.5/13,H2=4.4/13,D1=6/9,H1=2.6/9;
 /* 1층 */
 {const row=(f,n,cheer)=>{for(let i=0;i<10;i++){const o=3.5+i*D1,h=.7+i*H1;f(o,h,i);}};
  for(const s of [-1,1]){
-  row((o,h,i)=>{if(i>8)return;const z=s*(7.5+o),L=[18.9,18.9,17.8,16.7,15.2,12.1,12.1,9.9,6.9][i],put=x=>seats.push([x,h,z,s>0?Math.PI:0,x>4?1:0]);bx(2*L,h,D1,step,0,h/2,z+s*.1);
+  row((o,h,i)=>{if(i>8)return;const z=s*(7.5+o),L=[18.9,18.9,17.8,16.7,15.2,13.1,12.1,9.9,6.9][i],put=x=>seats.push([x,h,z,s>0?Math.PI:0,x>4?1:0]);bx(2*L,h,D1,step,0,h/2,z+s*.1);
    if(i==8){for(let x=-6.6;x<6.7;x+=.5)put(x);return}
    for(const k of ['2','3','4'])for(const [r,c] of A.LAY[k])if(r.charCodeAt(0)-65==i)c.forEach(v=>put(-v*.375));if(!i)for(const k of ['S2','S3','S4'])A.LAY[k][0][1].forEach(v=>{put(-v*.375-.2);put(-v*.375+.2)})});
   row((o,h,i)=>{const x=s*(14+o);bx(D1,h,13,step,x+s*.1,h/2,0);for(let z=-6.1;z<=6.1;z+=.56)seats.push([x,h,z,s>0?-Math.PI/2:Math.PI/2,s>0?2:0])});
