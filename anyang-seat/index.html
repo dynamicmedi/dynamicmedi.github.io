@@ -116,7 +116,7 @@ details{border-top:1px solid var(--line);padding-top:6px}summary{min-height:44px
 <div class="nt soft">
 <p>예매 시작일은 예상이며, 멤버십 선예매는 더 빠를 수 있습니다. 일정은 2026년 12월 30일 <a href="https://www.kbl.or.kr/match/schedule" target="_blank" rel="noopener">KBL 공식 일정</a> 기준이고 플레이오프는 없습니다.</p>
 <p>온라인 예매는 경기 2시간 전까지 취소할 수 있습니다. 수수료는 10%이고 예매 당일 취소는 없습니다. 입장은 경기 1시간 30분 전부터입니다.</p>
-<p>가격과 구역은 구단 26-27 시즌 안내를 옮겼습니다. 예매 수수료는 별도입니다. 시야는 일반적인 관중석 크기로 만든 모의 화면이라 실제와 다를 수 있습니다. 구단이나 KBL의 공식 앱이 아닙니다.</p>
+<p>가격과 구역은 구단 26-27 시즌 안내를, 좌석 배치는 KBL 예매창과 자리어때 좌석도를 참고했습니다. 예매 수수료는 별도입니다. 시야는 일반적인 관중석 크기로 만든 모의 화면이라 실제와 다를 수 있습니다. 구단이나 KBL의 공식 앱이 아닙니다.</p>
 </div>
 </div></section>
 </main>
@@ -171,8 +171,9 @@ const text=z=>{const i=z.id,n=+i.replace(/\D/g,''),f=z.cam.f,r=[];
  return r};
 
 /* 좌석 배치: KBL 예매창 화면을 읽어 옮김. 칸 번호는 관중이 코트를 볼 때 오른쪽이 +.
-   1층·플로어는 코트 중앙이 0(한 칸 0.375m), 2층은 왼쪽 끝이 0. 4구역 A~C열과 8구역 A·B열의 바깥쪽 끝은 화면이 잘려 2구역과 대칭으로 채움.
-   좌석번호는 코트를 볼 때 오른쪽 끝이 1번: 7구역 D·E열 14·15번, 22구역 J열 12번·K열 5·6·16번 티켓으로 확인 */
+   1층·플로어는 코트 중앙이 0(한 칸 0.375m), 2층은 왼쪽 끝이 0. 4구역 A~C열의 바깥쪽 끝은 화면이 잘려 2구역과 대칭으로 채움. 5·16구역은 자리어때 좌석도에서 옮김.
+   좌석번호는 코트를 볼 때 오른쪽 끝이 1번: 7구역 D·E열 14·15번, 22구역 J열 12번·K열 5·6·16번 티켓과 5·8·16·19구역 좌석도로 확인.
+   셋째 값은 번호를 건너뛰는 열의 좌석번호(테이블 사이 빈칸도 번호를 차지함) */
 const seq=(...r)=>r.flatMap(([a,b,d=1])=>Array.from({length:Math.round((b-a)/d)+1},(_,i)=>a+i*d)),neg=l=>l.map(v=>-v).reverse(),H3=[[1.5,17.5]],M3=[[5.5,17.5]];
 const L2=[['A',seq([32.5,49.5])],['B',seq([22.5,25.5],[27.5,30.5],[32.5,49.5])],['C',seq([22.5,46.5])],['D',seq([22.5,43.5])],['E',seq([22.5,39.5])],['F',seq([22.5,31.5])],['G',seq([22.5,31.5])],['H',seq([22.5,25.5])]];
 const both=h=>[...neg(seq(...h)),...seq(...h)],T2=[23,25,28,30];
@@ -184,11 +185,18 @@ const LAY={
 S2:[['A',T2]],S4:[['A',neg(T2)]],S3:[['A',[-16,-14,-11,-8,-6,7,9,12,15,17]]],
 R1:[...'AB'].map(r=>[r,seq([4.9,32.9,2],[35.6,39.6,2])]),R2:[...'AB'].map(r=>[r,neg(seq([5,39,2]))])};
 LAY['7']=LAY['3'];LAY.G7=LAY.S3;LAY.G8=LAY.S4;
-const OK=['7','22'],WD={'19':[90,68,24],'22':[158,132,34]};
+LAY['16']=[...'ABCDEFGHIJKLMN'].map((r,i)=>[r,seq([13-i,30])]);
+{const q2=(a,b)=>Array.from({length:a-b+1},(_,i)=>a-i),p=n=>14.5-n-(n>8)-(n>18);
+ LAY['5']=[...'ABCDEFGHIJKLM'].map((r,i)=>{const n=[...(i==12?q2(25,19):q2(26,19)),...(i<2?[]:i<7?[18,17,16,11,10,9]:[18,17,16,15,12,11,10,9]),...(i==12?q2(8,2):q2(8,1))];return[r,n.map(p),n]});}
+for(const id of ['4','8'])LAY[id].forEach(r=>r[2]=r[1].map(c=>-c-21.5));
+LAY['2'].forEach(r=>r[2]=r[1].map(c=>r[1].at(-1)-c+1));
+LAY['3'][0][2]=LAY['3'][0][1].map(c=>c>0?18.5-c:8.5-c);
+const num=(r,k)=>{const l=lay()[r];return l[2]?l[2][k]:l[1].length-k};
+const OK={'7':'실제 티켓','22':'실제 티켓','5':'자리어때 좌석도','8':'자리어때 좌석도','16':'자리어때 좌석도','19':'자리어때 좌석도'},WD={'19':[90,68,24],'22':[158,132,34],'16':[22,0,31]};
 const lay=()=>LAY[S.sel],ri=l=>l.charCodeAt(0)-65,PX=.375;
 const at=()=>{const l=lay();if(!l)return null;let [r,k]=S.at[S.sel]||[];if(!l[r]){r=l.length>>1;k=null}const c=l[r][1];if(k==null||k<0||k>=c.length)k=c.length>>1;return{r,k,row:l[r][0],i:ri(l[r][0]),c:c[k]}};
 const ang=t=>{const [a,b,n]=WD[S.sel];return a-1-(t.c+.5)/n*(a-b-2)};
-const seatName=()=>{const t=at(),z=by(S.sel);return`${t.row}열 ${lay()[t.r][1].length-t.k}번${z.g=='tb'?' 테이블':''}`};
+const seatName=()=>{const t=at(),z=by(S.sel);return`${t.row}열 ${num(t.r,t.k)}번${z.g=='tb'?' 테이블':''}`};
 let zoom=false;
 
 /* 자리의 실제 좌표(m): 코트 중앙이 0, x는 홈 골대 쪽, z는 벤치 쪽 */
@@ -196,6 +204,7 @@ const off=(f,r)=>f==1?[3.5+r*6,1.9+r*2.6]:[12.5+r*8.5,6.2+r*4.4];
 const eye=()=>{const z=by(S.sel),q=z.cam,t=at();
  if(t&&q.f==2){const [o,h]=off(2,t.i/13),a=rad(ang(t));return[Math.cos(a)*(14+o),h,Math.sin(a)*(7.5+o)]}
  if(t&&z.g=='fl')return[-t.c*PX,1.25,-9.05-t.i*.72];
+ if(t&&S.sel=='5')return[17.5+t.i*.6,1.9+t.i*.235,-t.c*.46];
  if(t){const [o,h]=off(1,t.i/9);const m=q.s=='T'?-1:1;return[m*t.c*PX,h,m*(7.5+o)]}
  if(q.f==0)return[q.x,1.25,q.y];
  const [o,h]=off(q.f,q.one?0:[2/13,.5,q.s=='B'?(S.sel=='7'?8/9:7/9):1][S.row]);
@@ -213,6 +222,7 @@ function drawMap(){
 }
 function cone(){const z=by(S.sel);let x=z.tx,y=z.ty;const t=at(),w=t&&Math.abs(t.c);
  if(t&&z.cam.f==2)[x,y]=pt(139+t.i/13*56,ang(t));
+ else if(t&&S.sel=='5'){x=302+t.i*2.6;y=200-t.c*3.05}
  else if(t&&z.g=='fl'){x=200-t.c*PX/14*75;y=147+t.i*8}
  else if(t){const m=z.cam.s=='T'?-1:1;x=200+m*Math.sign(t.c)*(w<20?w*39/18:42+(w-22.5)*58/27);y=200+m*(z.g=='tb'?70:91+t.i*5)}
  else if(z.cam.a!=null){const r=z.cam.one?139:(BO.includes(z.id)||z.id=='12'?[161,161,161]:[139,139,139])[S.row];[x,y]=pt(r,z.cam.a)}
@@ -238,11 +248,11 @@ let gm,gz='';
 function drawGrid(){
  const l=lay(),z=by(S.sel),tb=z.g=='tb',all=l.flatMap(r=>r[1]),lo=Math.min(...all),hi=Math.max(...all),wd=tb||z.g=='fl'?2:1,cw=wd==2?13:24,rh=l.length>10?21:l.length>3?27:40,w=cw*wd,W=Math.ceil((hi-lo+wd)*cw)+8,H=8+l.length*rh+(S.sel=='3'?18:0),t=at(),X=c=>4+(c-lo)*cw,Y=i=>4+i*rh;
  gm={X,Y,w,rh,l};let h='',n='';
- l.forEach(([r,c],i)=>{n+=`<text x="10" y="${Y(i)+rh/2+5}" font-size="14">${r}</text>`;c.forEach((v,k)=>{const on=i==t.r&&k==t.k,x=X(v)+w/2;h+=`<rect x="${f1(x-w/2+1)}" y="${Y(i)+1}" width="${w-2}" height="${rh-2}" rx="4" fill="${on?'#fff':G[z.g][1]}" ${on?'stroke="#ffd2da" stroke-width="3"':''}/><text x="${f1(x)}" y="${Y(i)+rh/2+4.5}" font-size="13" ${on?'style="fill:#1a0c10"':''}>${c.length-k}</text>`})});
+ l.forEach(([r,c],i)=>{n+=`<text x="10" y="${Y(i)+rh/2+5}" font-size="14">${r}</text>`;c.forEach((v,k)=>{const on=i==t.r&&k==t.k,x=X(v)+w/2;h+=`<rect x="${f1(x-w/2+1)}" y="${Y(i)+1}" width="${w-2}" height="${rh-2}" rx="4" fill="${on?'#fff':G[z.g][1]}" ${on?'stroke="#ffd2da" stroke-width="3"':''}/><text x="${f1(x)}" y="${Y(i)+rh/2+4.5}" font-size="13" ${on?'style="fill:#1a0c10"':''}>${num(i,k)}</text>`})});
  if(S.sel=='3'){n+=`<text x="10" y="${Y(l.length)+13}" font-size="14">I</text>`;h+=`<rect x="4" y="${Y(l.length)+3}" width="${W-8}" height="11" rx="3" fill="#45393c"/>`}
  for(const [i,b,ww] of [['rl',n,22],['sg',h,W]]){const e=$(i);e.setAttribute('width',ww);e.setAttribute('height',H);e.innerHTML=b}
  const q=$('sc'),x=X(t.c)+w/2;if(gz!=S.sel){gz=S.sel;q.scrollLeft=x-q.clientWidth/2}else if(x<q.scrollLeft+w||x>q.scrollLeft+q.clientWidth-w)q.scrollTo({left:x-q.clientWidth/2,behavior:calm()?'auto':'smooth'});
- $('gp').textContent=`옆으로 밀면 나머지 자리가 나옵니다. 번호는 코트를 볼 때 오른쪽 끝이 1번입니다. ${OK.includes(S.sel)?'이 구역은 실제 티켓으로 확인했습니다.':'7·22구역 티켓에서 확인한 규칙이며, 이 구역은 아직 티켓으로 확인하지 못했습니다.'}${S.sel=='3'?' I열은 예매창에 좌석 칸이 나뉘어 있지 않아 고를 수 없습니다.':S.sel=='4'?' A~C열 바깥쪽 끝은 2구역과 대칭으로 추정했습니다.':S.sel=='8'?' A·B열 바깥쪽 끝은 2구역과 대칭으로 추정했습니다.':''}`;
+ $('gp').textContent=`옆으로 밀면 나머지 자리가 나옵니다. 번호는 코트를 볼 때 오른쪽 끝이 1번입니다. ${OK[S.sel]?`이 구역은 ${OK[S.sel]}${OK[S.sel]=='실제 티켓'?'으로':'로'} 확인했습니다.`:'다른 구역에서 확인한 규칙이며, 이 구역은 아직 확인하지 못했습니다.'}${S.sel=='3'?' I열은 예매창에 좌석 칸이 나뉘어 있지 않아 고를 수 없습니다.':S.sel=='7'?' B열 번호와 오른쪽 일부 배치는 추정입니다.':S.sel=='4'?' A~C열 바깥쪽 끝은 2구역과 대칭으로 추정했습니다.':''}`;
 }
 const sit=(r,k)=>{const t=at();if(t.r==r&&t.k==k)return;S.at[S.sel]=[r,k];yaw=0;save();draw();V?.go()};
 const near=(r,c)=>{const l=lay()[r][1];let b=0;l.forEach((v,i)=>{if(Math.abs(v-c)<Math.abs(l[b]-c))b=i});return b};
@@ -335,7 +345,7 @@ const seats=[],step=std('#4a3d40',.95),D2=8.5/13,H2=4.4/13,D1=6/9,H1=2.6/9;
   row((o,h,i)=>{if(i>8)return;const z=s*(7.5+o),L=[18.9,18.9,17.8,16.7,15.2,13.1,12.1,9.9,6.9][i],put=x=>seats.push([x,h,z,s>0?Math.PI:0,x>4?1:0]);bx(2*L,h,D1,step,0,h/2,z+s*.1);
    if(i==8){for(let x=-6.6;x<6.7;x+=.5)put(x);return}
    for(const k of ['2','3','4'])for(const [r,c] of A.LAY[k])if(r.charCodeAt(0)-65==i)c.forEach(v=>put(-v*.375));if(!i)for(const k of ['S2','S3','S4'])A.LAY[k][0][1].forEach(v=>{put(-v*.375-.2);put(-v*.375+.2)})});
-  row((o,h,i)=>{const x=s*(14+o);bx(D1,h,13,step,x+s*.1,h/2,0);for(let z=-6.1;z<=6.1;z+=.56)seats.push([x,h,z,s>0?-Math.PI/2:Math.PI/2,s>0?2:0])});
+  if(s>0)A.LAY['5'].forEach(([,c],i)=>{const x=17.5+i*.6,h=.7+i*.235;bx(.6,h,13.6,step,x+.1,h/2,0);c.forEach(v=>seats.push([x,h,-v*.46,-Math.PI/2,2]))});else row((o,h,i)=>{const x=s*(14+o);bx(D1,h,13,step,x+s*.1,h/2,0);for(let z=-6.1;z<=6.1;z+=.56)seats.push([x,h,z,Math.PI/2,0])});
   const tm=std('#e9e2e2',.5),tb=std('#7d0c1e',.6);for(const k of ['S2','S3','S4'])for(const v of A.LAY[k][0][1]){const x=-v*.375;bx(.7,.05,.42,tm,x,1.42,s*10.45);bx(.7,.62,.04,tb,x,1.1,s*10.28)}
  }
  const ch=std('#26282d',.6);const chair=(x,z,r)=>{const g=new T.Group();g.position.set(x,0,z);g.rotation.y=r;sc.add(g);bx(.46,.06,.46,ch,0,.45,0,g);bx(.46,.5,.05,ch,0,.75,-.22,g);bx(.4,.42,.36,ch,0,.22,0,g)};
