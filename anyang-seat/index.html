@@ -188,7 +188,9 @@ R1:[...'AB'].map(r=>[r,seq([4.9,32.9,2],[35.6,39.6,2])]),R2:[...'AB'].map(r=>[r,
 LAY['7']=LAY['3'];LAY.G7=LAY.S3;LAY.G8=LAY.S4;LAY.G6=LAY.S2;
 LAY['16']=[...'ABCDEFGHIJKLMN'].map((r,i)=>[r,seq([13-i,30])]);
 {const q2=(a,b)=>Array.from({length:a-b+1},(_,i)=>a-i),p=n=>14.5-n-(n>8)-(n>18);
- LAY['5']=[...'ABCDEFGHIJKLM'].map((r,i)=>{const n=[...(i==12?q2(25,19):q2(26,19)),...(i<2?[]:i<7?[18,17,16,11,10,9]:[18,17,16,15,12,11,10,9]),...(i==12?q2(8,2):q2(8,1))];return[r,n.map(p),n]});}
+ LAY['5']=[...'ABCDEFGHIJKLM'].map((r,i)=>{const n=[...(i==12?q2(25,19):q2(26,19)),...(i<2?[]:i<7?[18,17,16,11,10,9]:[18,17,16,15,12,11,10,9]),...(i==12?q2(8,2):q2(8,1))];return[r,n.map(p),n]});
+ /* 1구역은 예매창에서 칸만 확인(A·C·E·G·I·K열 자리는 테이블). 번호는 맞은편 5구역 규칙을 따른 추정 */
+ LAY['1']=[...'BDFHJLM'].map(r=>{const n=r=='M'?q2(25,2):q2(26,1);return[r,n.map(p),n]});}
 for(const id of ['4','8'])LAY[id].forEach(r=>r[2]=r[1].map(c=>-c-21.5));
 /* 6구역은 칸 배치만 예매창에서 확인. 번호는 구조가 같은 2구역 규칙(A열 3번부터)을 따른 추정 */
 LAY['6'].forEach(r=>r[2]=r[1].map(c=>r[1].at(-1)-c+(r[0]=='A'?3:1)));
@@ -209,7 +211,7 @@ const off=(f,r)=>f==1?[3.5+r*6,1.9+r*2.6]:[12.5+r*8.5,6.2+r*4.4];
 const eye=()=>{const z=by(S.sel),q=z.cam,t=at();
  if(t&&q.f==2){const [o,h]=off(2,t.i/13),a=rad(ang(t));return[Math.cos(a)*(14+o),h,Math.sin(a)*(7.5+o)]}
  if(t&&z.g=='fl')return[-t.c*PX,1.25+t.i*.14,-9.05-t.i*.72];
- if(t&&S.sel=='5')return[17.5+t.i*.6,1.9+t.i*.235,-t.c*.46];
+ if(t&&(S.sel=='5'||S.sel=='1')){const m=S.sel=='1'?-1:1;return[m*(17.5+t.i*.6),1.9+t.i*.235,-m*t.c*.46]}
  if(t){const [o,h]=off(1,t.i/9);const m=q.s=='T'?-1:1;return[m*t.c*PX,h,m*(7.5+o)]}
  if(q.f==0)return[q.x,1.25,q.y];
  const [o,h]=off(q.f,q.one?0:[2/13,.5,q.s=='B'?(S.sel=='7'?8/9:7/9):1][S.row]);
@@ -227,7 +229,7 @@ function drawMap(){
 }
 function cone(){const z=by(S.sel);let x=z.tx,y=z.ty;const t=at(),w=t&&Math.abs(t.c);
  if(t&&z.cam.f==2)[x,y]=pt(139+t.i/13*56,ang(t));
- else if(t&&S.sel=='5'){x=302+t.i*2.6;y=200-t.c*3.05}
+ else if(t&&(S.sel=='5'||S.sel=='1')){const m=S.sel=='1'?-1:1;x=200+m*(102+t.i*2.6);y=200-m*t.c*3.05}
  else if(t&&z.g=='fl'){x=200-t.c*PX/14*75;y=147+t.i*8}
  else if(t){const m=z.cam.s=='T'?-1:1;x=200+m*Math.sign(t.c)*(w<20?w*39/18:42+(w-22.5)*58/27);y=200+m*(z.g=='tb'?70:91+t.i*5)}
  else if(z.cam.a!=null){const r=z.cam.one?139:(BO.includes(z.id)||z.id=='12'?[161,161,161]:[139,139,139])[S.row];[x,y]=pt(r,z.cam.a)}
@@ -257,7 +259,7 @@ function drawGrid(){
  if(S.sel=='3'){n+=`<text x="10" y="${Y(l.length)+13}" font-size="14">I</text>`;h+=`<rect x="4" y="${Y(l.length)+3}" width="${W-8}" height="11" rx="3" fill="#45393c"/>`}
  for(const [i,b,ww] of [['rl',n,22],['sg',h,W]]){const e=$(i);e.setAttribute('width',ww);e.setAttribute('height',H);e.innerHTML=b}
  const q=$('sc'),x=X(t.c)+w/2;if(gz!=S.sel){gz=S.sel;q.scrollLeft=x-q.clientWidth/2}else if(x<q.scrollLeft+w||x>q.scrollLeft+q.clientWidth-w)q.scrollTo({left:x-q.clientWidth/2,behavior:calm()?'auto':'smooth'});
- $('gp').textContent=S.sel=='R1'?'옆으로 밀면 나머지 자리가 나옵니다. 번호는 자리어때 좌석도의 15석 기준입니다. 이번 시즌 예매창에는 오른쪽에 3석(+)이 더 있어서 실제 번호가 다를 수 있습니다.':`옆으로 밀면 나머지 자리가 나옵니다. 번호는 코트를 볼 때 오른쪽 끝이 1번입니다. ${OK[S.sel]?`이 구역은 ${OK[S.sel]}${OK[S.sel].endsWith('티켓')?'으로':'로'} 확인했습니다.`:'다른 구역에서 확인한 규칙이며, 이 구역은 아직 확인하지 못했습니다.'}${S.sel=='3'?' I열은 예매창에 좌석 칸이 나뉘어 있지 않아 고를 수 없습니다.':S.sel=='6'?' A열은 2구역처럼 3번부터로 추정했습니다.':S.sel=='2'?' 단, A열은 3번, F열은 5번부터 시작합니다.':S.sel=='4'||S.sel=='8'?' 단, A열은 11번부터 시작합니다.':''}`;
+ $('gp').textContent=S.sel=='R1'?'옆으로 밀면 나머지 자리가 나옵니다. 번호는 자리어때 좌석도의 15석 기준입니다. 이번 시즌 예매창에는 오른쪽에 3석(+)이 더 있어서 실제 번호가 다를 수 있습니다.':`옆으로 밀면 나머지 자리가 나옵니다. 번호는 코트를 볼 때 오른쪽 끝이 1번입니다. ${OK[S.sel]?`이 구역은 ${OK[S.sel]}${OK[S.sel].endsWith('티켓')?'으로':'로'} 확인했습니다.`:'다른 구역에서 확인한 규칙이며, 이 구역은 아직 확인하지 못했습니다.'}${S.sel=='3'?' I열은 예매창에 좌석 칸이 나뉘어 있지 않아 고를 수 없습니다.':S.sel=='1'?' A·C·E·G·I·K열 자리는 좌석 앞 테이블입니다.':S.sel=='6'?' A열은 2구역처럼 3번부터로 추정했습니다.':S.sel=='2'?' 단, A열은 3번, F열은 5번부터 시작합니다.':S.sel=='4'||S.sel=='8'?' 단, A열은 11번부터 시작합니다.':''}`;
 }
 const sit=(r,k)=>{const t=at();if(t.r==r&&t.k==k)return;S.at[S.sel]=[r,k];yaw=0;save();draw();V?.go()};
 const near=(r,c)=>{const l=lay()[r][1];let b=0;l.forEach((v,i)=>{if(Math.abs(v-c)<Math.abs(l[b]-c))b=i});return b};
@@ -350,8 +352,8 @@ const seats=[],step=std('#4a3d40',.95),D2=8.5/13,H2=4.4/13,D1=6/9,H1=2.6/9;
   row((o,h,i)=>{if(i>8)return;const z=s*(7.5+o),L=[19.6,18.9,17.8,16.7,15.2,13.7,12.1,9.9,6.9][i],put=x=>seats.push([x,h,z,s>0?Math.PI:0,x>4?1:0]);bx(2*L,h,D1,step,0,h/2,z+s*.1);
    if(i==8){for(let x=-6.6;x<6.7;x+=.5)put(x);return}
    for(const k of s>0?['6','7','8']:['2','3','4'])for(const [r,c] of A.LAY[k])if(r.charCodeAt(0)-65==i)c.forEach(v=>put(s*v*.375));if(!i)for(const k of s>0?['G6','G7','G8']:['S2','S3','S4'])A.LAY[k][0][1].forEach(v=>{put(s*v*.375-.2);put(s*v*.375+.2)})});
-  if(s>0)A.LAY['5'].forEach(([,c],i)=>{const x=17.5+i*.6,h=.7+i*.235;bx(.6,h,13.6,step,x+.1,h/2,0);c.forEach(v=>seats.push([x,h,-v*.46,-Math.PI/2,2]))});else row((o,h,i)=>{const x=s*(14+o);bx(D1,h,13,step,x+s*.1,h/2,0);for(let z=-6.1;z<=6.1;z+=.56)seats.push([x,h,z,Math.PI/2,0])});
-  const tm=std('#e9e2e2',.5),tb=std('#7d0c1e',.6);for(const k of s>0?['G6','G7','G8']:['S2','S3','S4'])for(const v of A.LAY[k][0][1]){const x=s*v*.375;bx(.7,.05,.42,tm,x,1.42,s*10.45);bx(.7,.62,.04,tb,x,1.1,s*10.28)}
+  {for(let i=0;i<13;i++){const h=.7+i*.235;bx(.6,h,13.6,step,s*(17.6+i*.6),h/2,0)}A.LAY[s>0?'5':'1'].forEach(([r,c])=>{const i=r.charCodeAt(0)-65;c.forEach(v=>seats.push([s*(17.5+i*.6),.7+i*.235,-s*v*.46,-s*Math.PI/2,s>0?2:0]))})}
+  const tm=std('#e9e2e2',.5),tb=std('#7d0c1e',.6);const ta=std('#6d5c58',.6);if(s<0)for(let i=0;i<11;i+=2)for(const [a,b] of [[-14,-6],[-5,5],[6,14]]){const h=.935+i*.235,z=(a+b)*.23,w=(b-a)*.46;bx(.38,.04,w,ta,-17.62-i*.6,h+.7,z);bx(.03,.5,w,tb,-17.46-i*.6,h+.43,z)}for(const k of s>0?['G6','G7','G8']:['S2','S3','S4'])for(const v of A.LAY[k][0][1]){const x=s*v*.375;bx(.7,.05,.42,tm,x,1.42,s*10.45);bx(.7,.62,.04,tb,x,1.1,s*10.28)}
  }
  const ch=std('#26282d',.6);const chair=(x,z,r,y=0)=>{const g=new T.Group();g.position.set(x,y,z);g.rotation.y=r;sc.add(g);bx(.46,.06,.46,ch,0,.45,0,g);bx(.46,.5,.05,ch,0,.75,-.22,g);bx(.4,.42,.36,ch,0,.22,0,g)};
  for(const k of ['R1','R2'])A.LAY[k].forEach(([,c],i)=>c.forEach(v=>{const x=-v*.375,z=-9.05-i*.72;seats.push([x,-.02+i*.14,z,0,x>0?1:0,1]);chair(x,z,0,i*.14)}));
