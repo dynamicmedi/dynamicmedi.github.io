@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>안양 좌석 찾기</title>
+<meta name="description" content="안양 정관장 아레나 농구 경기 예매용 비공식 좌석 도우미. 실제 구역 번호가 있는 배치도에서 구역을 누르면 그 자리에서 보이는 코트를 3D로 보여 주고 26-27 시즌 가격을 표시한다. 남은 홈경기 일정과 예상 예매 시작일도 보여 준다. 어두운 경기장 분위기의 화면. 좌석 시야, 좌석 배치도, 티켓 가격, 경기 일정.">
+<meta name="theme-color" content="#12090b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
+<style>
+:root{--bg:#12090b;--pan:#1e1114;--line:#3a2429;--ink:#fff;--soft:#c9b3b7;--red:#e0203c}
+*{box-sizing:border-box;min-width:0}
+body{color-scheme:dark;margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Pretendard Variable',Pretendard,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
+h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
+h2{font-size:24px;font-weight:800;line-height:1.2;letter-spacing:-.02em}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+.in{max-width:1180px;margin:auto;padding:0 16px}
+.soft{color:var(--soft);font-size:14px}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#pick{display:grid;scroll-margin-top:0}
+#view{position:relative;height:clamp(210px,37svh,300px);background:#1a0c10;overflow:hidden}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
+#view::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#0009,#0000 26%,#0000 58%,#000c)}
+.ttl{position:absolute;z-index:1;inset:12px 16px auto;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
+.ttl h1{font-size:17px;font-weight:700;letter-spacing:-.01em}
+.ttl button{pointer-events:auto;min-height:44px;margin:-8px -6px -8px 0;padding:0 6px;background:none;border:0;font-size:14px;font-weight:600;text-shadow:0 1px 4px #000}
+.now{position:absolute;z-index:1;inset:auto 16px 11px;display:flex;justify-content:space-between;align-items:end;gap:12px;pointer-events:none;text-shadow:0 1px 6px #000}
+.now b{display:block;font-size:26px;font-weight:800;line-height:1.15;letter-spacing:-.02em}
+.now span{font-size:15px;color:#f3e3e6}.now .p{text-align:right;white-space:nowrap}.now .p b{font-size:22px}
+#msg{position:absolute;inset:0;display:grid;place-items:center;color:var(--soft);font-size:15px}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:10px 16px}
+#rows{display:grid;grid-template-columns:repeat(3,1fr);background:var(--pan);border-radius:12px;padding:3px}
+#rows button{min-height:40px;border:0;background:none;border-radius:9px;color:var(--soft);font-weight:600;font-size:15px}
+#rows button[aria-pressed=true]{background:#fff;color:#1a0c10}
+#rows button:disabled{cursor:default}#rows button:disabled[aria-pressed=false]{opacity:.35}
+#atk{min-height:46px;border:0;border-radius:12px;background:var(--pan);padding:0 14px;font-weight:600;font-size:15px}
+#map{display:block;width:min(100% - 20px,max(300px,63svh - 78px),600px);margin:0 auto 6px;touch-action:manipulation;overflow:visible}
+#map .z{cursor:pointer;outline:none}#map .z path.s{transition:opacity .2s}
+#map .z:focus-visible path.s{stroke:#fff;stroke-width:3}
+#map text{font-weight:700;text-anchor:middle;pointer-events:none;fill:#fff}
+@media(min-width:820px){#pick{grid-template-columns:minmax(0,7fr) minmax(0,5fr);max-width:1240px;margin:auto;padding:20px 16px 0;gap:0 24px;align-items:center}#view{height:auto;aspect-ratio:16/10;border-radius:18px}.ctl{padding:12px 0 0}#map{width:min(100%,78svh)}}
+</style>
+<main>
+<section id="pick" aria-label="좌석 고르기">
+<div>
+<div id="view">
+<div id="msg">시야를 준비하고 있습니다</div>
+<canvas id="cv" tabindex="0" role="img" aria-label="선택한 자리에서 보이는 코트. 좌우로 끌면 시선을 돌립니다."></canvas>
+<div class="ttl"><h1>안양 좌석 찾기</h1><button id="ctr" hidden>정면 보기</button></div>
+<div class="now" aria-live="polite"><div><span id="ng"></span><b id="nn"></b></div><div class="p"><span id="nl"></span><b id="np"></b></div></div>
+</div>
+<div class="ctl"><div id="rows" role="group" aria-label="열 위치"></div><button id="atk">공격 방향 ⇄</button></div>
+</div>
+<svg id="map" viewBox="0 0 400 400" role="group" aria-label="구역 배치도"></svg>
+</section>
+
+<style>
+#seat{padding-block:20px 34px;display:grid;gap:16px}
+#pr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border-radius:16px;overflow:hidden}
+#pr div{background:var(--pan);padding:14px 16px}#pr div:only-child{grid-column:1/-1}
+#pr b{display:block;font-size:25px;font-weight:800;line-height:1.2;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#pr span{font-size:14px;color:var(--soft)}
+#tx{display:grid;gap:9px}#tx li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px}#tx b{color:#ff8395;font-weight:700}
+@media(min-width:820px){#seat{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:14px 32px}#seat>:first-child{grid-column:1/-1}}
+</style>
+<section class="in" id="seat" aria-label="좌석 금액">
+<h2 id="sn"></h2>
+<div id="pr"></div>
+<ul id="tx"></ul>
+</section>
+
+<style>
+#games{background:#0b0506;padding-block:34px 40px}
+#games .in{display:grid;gap:18px}
+#nx{background:linear-gradient(120deg,#c5122e,#86091d);border-radius:20px;padding:20px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;align-items:center}
+#nx .bd{width:62px;height:62px;font-size:19px;grid-row:1/4}
+#nx b{font-size:27px;font-weight:800;line-height:1.15;letter-spacing:-.02em}#nx p{color:#ffe0e5;font-size:15px}
+#nx .go{grid-column:1/-1;margin-top:12px;display:flex;flex-wrap:wrap;gap:8px}
+#nx a{flex:1 1 130px;min-height:48px;display:grid;place-items:center;border-radius:12px;background:#fff;color:#8f0c22;font-weight:700;text-decoration:none}#nx a+a{background:#0000003d;color:#fff}
+.bd{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:15px;letter-spacing:-.03em;color:#fff;box-shadow:inset 0 0 0 2px #ffffff38}
+.mo{font-size:18px;font-weight:700;padding:14px 0 6px}
+.g{display:grid;grid-template-columns:64px 46px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.g .d{white-space:nowrap;font-size:25px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}.g .d small{display:block;font-size:14px;font-weight:600;color:var(--soft)}.g .we small{color:#ff8395}
+.g .t{font-weight:700;font-size:17px;line-height:1.35}
+.g a{min-height:44px;display:grid;place-items:center;padding:0 11px;border-radius:11px;background:var(--pan);color:#fff;font-size:14px;font-weight:600;text-decoration:none}
+#gl{display:grid;gap:0 40px}
+@media(min-width:820px){#gl{grid-template-columns:1fr 1fr}}
+details{border-top:1px solid var(--line);padding-top:6px}summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+.rl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}.rl button,.rl input{min-height:44px;min-width:46px;border-radius:11px;border:1px solid var(--line);background:var(--pan);padding:0 10px}.rl input{width:140px}
+.nt{display:grid;gap:8px}.nt a{color:#ff8395}
+</style>
+<section id="games"><div class="in">
+<h2>남은 홈경기</h2>
+<div id="nx"></div>
+<div id="gl"></div>
+<details><summary>예매 시작일 기준 바꾸기</summary>
+<div class="rl"><span>경기</span><button id="om" aria-label="하루 줄이기">−</button><b id="od"></b><button id="op" aria-label="하루 늘리기">＋</button><input type="time" id="ot" aria-label="예매 시작 시각"></div>
+<p class="soft">9월 25일 경기는 9월 20일 15시, 12월 31일 경기는 12월 26일 15시에 예매가 열려 “5일 전 15시”로 계산했습니다.</p></details>
+<div class="nt soft">
+<p>예매 시작일은 예상이며, 멤버십 선예매는 더 빠를 수 있습니다. 일정은 2026년 12월 30일 <a href="https://www.kbl.or.kr/match/schedule" target="_blank" rel="noopener">KBL 공식 일정</a> 기준이고 플레이오프는 없습니다.</p>
+<p>온라인 예매는 경기 2시간 전까지 취소할 수 있습니다. 수수료는 10%이고 예매 당일 취소는 없습니다. 입장은 경기 1시간 30분 전부터입니다.</p>
+<p>가격과 구역은 구단 26-27 시즌 안내를 옮겼습니다. 예매 수수료는 별도입니다. 시야는 일반적인 관중석 크기로 만든 모의 화면이라 실제와 다를 수 있습니다. 구단이나 KBL의 공식 앱이 아닙니다.</p>
+</div>
+</div></section>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i),won=n=>n.toLocaleString('ko-KR')+'원',KEY='anyang-seat-v3',calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+let S={sel:'19',row:1,od:5,ot:'15:00'};
+try{S={...S,...JSON.parse(localStorage.getItem(KEY))}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+/* 등급: 이름, 색, 1매 인원, [성인, 청소년, 성인 서포터즈, 청소년 서포터즈] */
+const G={cz:['코칭존','#c8920a',2,[500000]],fl:['플로어석','#17857f',1,[55000]],tb:['1층 테이블석','#2456b8',2,[110000]],s1:['1층 S석','#c02334',1,[28000]],a1:['A테이블','#a03089',1,[22000]],c1:['1층 응원석','#a03089',1,[18000,15000,15000,12000]],c2:['2층 응원석','#6a35a0',1,[14000,11000,11000,8000]],bo:['부스터석','#d2557a',2,[45000]],ce:['2층 센터석','#2c8c43',1,[15000,12000]],g2:['2층 일반석','#2a6fae',1,[14000,11000]]};
+/* 구역: id, 등급, 도형, 글자 위치, 시점(cam) */
+const Z=[],C=200,R0=134,rad=d=>d*Math.PI/180,pt=(r,d)=>[C+r*Math.cos(rad(d)),C+r*Math.sin(rad(d))],ps=(r,d)=>pt(r,d).map(v=>v.toFixed(1)).join(' ');
+const ring=(a,b,r0,r1)=>{const e=.7;return`M${ps(r1,a+e*.8)}A${r1} ${r1} 0 0 1 ${ps(r1,b-e*.8)}L${ps(r0,b-e)}A${r0} ${r0} 0 0 0 ${ps(r0,a+e)}Z`};
+const box=(x,y,w,h)=>`M${x} ${y}h${w}v${h}h${-w}Z`,chord=v=>Math.sqrt(R0*R0-(v-C)**2),f1=v=>v.toFixed(1);
+const add=(id,g,d,tx,ty,label,cam,arcs='')=>Z.push({id,g,d,tx,ty,label,cam,arcs});
+const BO=['13','14','17','18'];
+const SEC=[[15,-22,0],[16,0,22],[17,22,48],[18,48,68],[19,68,90],[20,90,112],[21,112,132],[22,132,158],[9,158,180],[10,180,202],[11,202,228],[12,228,253],[13,287,312],[14,312,338]];
+SEC.forEach(([n,a,b])=>{
+ const id=''+n,m=(a+b)/2,bo=BO.includes(id),r0=bo||n==12?160:137,[x,y]=pt(r0==160?178:167,m);
+ let arcs='';for(let r=r0+7;r<196;r+=7)arcs+=`M${ps(r,a+.7)}A${r} ${r} 0 0 1 ${ps(r,b-.7)}`;
+ add(id,n==15||n==16?'c2':n>=18&&n<=21?'ce':'g2',ring(a,b,r0,197),x,y,id,{f:2,a:m},arcs);
+ if(bo){const [u,v]=pt(148,m);add('B'+id,'bo',ring(a,b,137,158.500),u,v,'B',{f:2,a:m,one:1})}
+});
+[['2',100,158,-9],['3',161,239,0],['4',242,300,9]].forEach(([n,a,b,x],i)=>{
+ const m=['8','7','6'][i],tx=[141,200,259][i],up=v=>f1(C-chord(v)),dn=v=>f1(C+chord(v));
+ add(n,'s1',`M${a} 110V${up(a)}A${R0} ${R0} 0 0 1 ${b} ${up(b)}V110Z`,tx,i==1?92:100,n,{f:1,s:'T',x});
+ add('S'+n,'tb',box(a,112,b-a,23),(a+b)/2,124,'S'+n,{f:1,s:'T',x,one:1});
+ add(m,'s1',`M${a} 290V${dn(a)}A${R0} ${R0} 0 0 0 ${b} ${dn(b)}V290Z`,tx,i==1?309:301,m,{f:1,s:'B',x});
+ add('G'+m,'tb',box(a,265,b-a,23),(a+b)/2,277,'G'+m,{f:1,s:'B',x,one:1});
+});
+{const l=f1(C-chord(245)),r=f1(C+chord(245));
+ add('1','a1',`M98 155H${l}A${R0} ${R0} 0 0 0 ${l} 245H98Z`,82,200,'A1',{f:1,s:'L'});
+ add('5','c1',`M302 155H${r}A${R0} ${R0} 0 0 1 ${r} 245H302Z`,318,200,'5',{f:1,s:'R'})}
+add('R1','fl',box(125,138,74,20),162,148,'R1',{f:0,x:-6.5,y:-9.2});
+add('R2','fl',box(201,138,74,20),238,148,'R2',{f:0,x:6.5,y:-9.2});
+add('P1','fl',box(101,160,21,37),111.5,178,'P1',{f:0,x:-16.2,y:-4.8});
+add('P2','fl',box(278,203,21,37),288.5,222,'P2',{f:0,x:16.2,y:4.8});
+add('CZ','cz',box(183,242,36,21),201,252.5,'코칭',{f:0,x:1.2,y:9.2});
+const by=id=>Z.find(z=>z.id===id);
+const name=z=>z.g=='bo'?`${z.id.slice(1)}구역 1열`:z.g=='tb'?`${z.id[0]}테이블 ${z.id[1]}구역`:z.g=='cz'?'홈 벤치 옆':z.g=='a1'?'1구역':z.g=='fl'?`${z.id}석`:`${z.id}구역`;
+const text=z=>{const i=z.id,n=+i.replace(/\D/g,''),f=z.cam.f,r=[];
+ const good=i=='CZ'?'홈 벤치 바로 옆에서 작전 지시와 선수 교체를 가까이 봅니다.':i=='R1'||i=='R2'?'코트 옆줄 바로 앞입니다. 벤치를 마주 보는 쪽이라 선수단 표정도 보입니다.':i=='P1'||i=='P2'?`끝줄 바로 뒤라 골밑 플레이가 눈앞입니다.${n==2?' 홈 골대 쪽입니다.':' 원정 골대 쪽입니다.'}`:
+ n==1?'이름은 테이블석이지만 1인권이라 혼자 예매하기 좋습니다.':n==5?'홈 응원의 중심입니다. 1층에서 가장 뜨거운 자리입니다.':n==15||n==16?'홈 골대 뒤 2층에서 함께 응원합니다. 서포터즈는 더 저렴합니다.':
+ n==3?'코트 정중앙입니다. 양쪽 공격을 고르게 보고 벤치도 마주 봅니다.':n==7?'코트 정중앙입니다. 양쪽 공격을 고르게 봅니다.':n==4?'홈 벤치를 비스듬히 마주 보고 홈 응원석과도 가깝습니다.':n==2?'원정 골대 쪽 공격이 가깝고 응원석에서는 멉니다.':n==6?'홈 벤치 바로 뒤쪽이라 작전 시간이 가깝습니다.':n==8?'원정 골대 쪽 공격이 가깝고 응원석에서는 멉니다.':
+ n==19||n==20?'2층 정중앙이라 전술과 공간이 가장 잘 보입니다.':n==18?'센터석 가격으로 홈 응원석 가까이 앉습니다.':n==21?'센터석 중 응원석에서 가장 멀어 차분합니다.':n==13||n==12?'옆줄 쪽 2층이라 센터석과 비슷한 각도인데 1,000원 저렴합니다.':n==14||n==17?'홈 응원석 바로 옆이라 분위기를 함께 느낍니다.':n==9||n==10?'응원석 반대편이라 비교적 조용합니다.':'대각선으로 코트 전체가 들어오고 비교적 차분합니다.';
+ const g=z.g=='bo'?good.replace('센터석 가격으로 ','').replace(/ 각도인데.*/,' 각도입니다.')+' 2층 맨 앞줄에 테이블이 있습니다.':good;
+ r.push(['좋은 점',g],['시야',f==0?'눈높이가 낮아 박진감은 최고지만 반대편 전개는 겹쳐 보입니다.':f==1?'선수 표정과 속도감이 살아 있지만, 낮아서 반대편은 겹쳐 보입니다.':'높이가 있어 움직임 전체가 보입니다. 선수는 작게 보입니다.']);
+ r.push(['주의',i=='CZ'?'경기당 자리가 매우 적을 수 있습니다.':n==5||n==15||n==16?'소리가 크고 서서 응원하는 사람이 많을 수 있습니다. 골대 구조물이 시야에 걸립니다.':n==1&&f==1||n==9||n==10?'골대 구조물이 시야에 걸리고 반대편 골대는 멉니다.':n==6||n==8||n==7&&f==1?'벤치나 기록석 쪽입니다. 서 있는 사람에게 가리는지 앞열은 특히 확인하세요.':z.g=='tb'?'2인권이라 두 자리씩 예매합니다.':z.g=='bo'?'2인권입니다. 앞쪽 난간이나 유리가 시야에 걸리는지 확인하세요.':n==12?'앞쪽 일부는 기자석입니다.':BO.includes(i)?'1열은 부스터석으로 따로 판매합니다.':f==0?'공이나 선수가 넘어올 수 있으니 어린이와 함께라면 주의하세요.':f==1?'가운데 구역일수록 빨리 마감될 수 있습니다.':'앞열은 난간이나 유리가 시야에 걸리는지 확인하세요.']);
+ return r};
+
+/* 자리의 실제 좌표(m): 코트 중앙이 0, x는 홈 골대 쪽, z는 벤치 쪽 */
+const off=(f,r)=>f==1?[3.5+r*6,1.9+r*2.6]:[12.5+r*8.5,6.2+r*4.4];
+const eye=()=>{const z=by(S.sel),q=z.cam;if(q.f==0)return[q.x,1.25,q.y];
+ const [o,h]=off(q.f,q.one?0:[2/13,.5,1][S.row]);
+ if(q.a!=null)return[Math.cos(rad(q.a))*(14+o),h,Math.sin(rad(q.a))*(7.5+o)];
+ return q.s=='L'?[-14-o,h,0]:q.s=='R'?[14+o,h,0]:[q.x,h,q.s=='T'?-7.5-o:7.5+o]};
+let yaw=0,V=null;
+
+function drawMap(){
+ const dc=(d,x,y,s,c,r=0)=>`<path d="${d}" fill="${c}"/><text x="${x}" y="${y}" font-size="11.500" ${r?`transform="rotate(${r} ${x} ${y})"`:''}>${s}</text>`,q=pt(148,240.5);
+ let h=`<defs><linearGradient id="wd" x2="0" y2="1"><stop stop-color="#e2ae6d"/><stop offset="1" stop-color="#c78a48"/></linearGradient><radialGradient id="cone" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="135"><stop stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>`;
+ h+=dc(ring(253,287,160,197),200,26,'기자석','#45393c')+dc(ring(253,287,137,158.5),200,57,'휠체어석','#45393c')+dc(ring(228,253,137,158.5),q[0],q[1]+4,'기자석','#45393c',-29);
+ h+=`<path d="${box(125,160,150,80)}" fill="url(#wd)"/><path d="${box(125,187,31,26)}M275 187h-31v26h31Z" fill="#c5122e"/><path d="M125 160h150v80h-150zM200 160v80M125 187h31v26h-31M275 187h-31v26h31M125 165h14a35 35 0 0 1 0 70h-14M275 165h-14a35 35 0 0 0 0 70h14M210 200a10 10 0 1 1-20 0a10 10 0 1 1 20 0" fill="none" stroke="#fff" stroke-width="1.400"/><text x="140.500" y="204" font-size="11.500">원정</text><text x="259.500" y="204" font-size="11.500">홈</text>`+dc(box(221,242,54,21),248,257,'홈 벤치','#45393c');
+ for(const z of Z)h+=`<g class="z" role="button" tabindex="0" data-z="${z.id}" aria-label="${G[z.g][0]} ${name(z)}, ${won(G[z.g][3][0])}"><path class="s" d="${z.d}" fill="${G[z.g][1]}" ${z.g=='fl'||z.g=='cz'?'stroke="transparent" stroke-width="9"':''}/>${z.arcs?`<path d="${z.arcs}" fill="none" stroke="#fff" stroke-opacity=".13" pointer-events="none"/>`:''}<text x="${f1(z.tx)}" y="${f1(z.ty+(/^\d+$/.test(z.label)?6.5:4.5))}" font-size="${/^\d+$/.test(z.label)?19:12.5}">${z.label}</text></g>`;
+ $('map').innerHTML=h+`<g pointer-events="none"><path id="cn" fill="url(#cone)"/><path id="so" fill="none" stroke="#fff" stroke-width="3.500" stroke-linejoin="round"/><circle id="dt" r="5.500" fill="#fff" stroke="#12090b" stroke-width="2"/></g>`;
+}
+function cone(){const z=by(S.sel);let x=z.tx,y=z.ty;
+ if(z.cam.a!=null){const r=z.cam.one?139:(BO.includes(z.id)||z.id=='12'?[161,161,161]:[139,139,139])[S.row];[x,y]=pt(r,z.cam.a)}
+ else if(z.cam.s=='T')y=z.cam.one?135:109;else if(z.cam.s=='B')y=z.cam.one?265:291;else if(z.cam.s=='L')x=98;else if(z.cam.s=='R')x=302;
+ else if(z.id=='CZ')y=242;else if(z.id[0]=='R')y=158;else x=z.id=='P1'?122:278;
+ const a=Math.atan2(C-y,C-x)*180/Math.PI+yaw*180/Math.PI,p=d=>`${f1(135*Math.cos(rad(d)))} ${f1(135*Math.sin(rad(d)))}`;
+ $('cn').setAttribute('d',`M0 0L${p(a-33)}A135 135 0 0 1 ${p(a+33)}Z`);$('cn').setAttribute('transform',`translate(${f1(x)} ${f1(y)})`);
+ $('dt').setAttribute('cx',x);$('dt').setAttribute('cy',y)}
+function draw(){
+ const z=by(S.sel),[gn,,u,p]=G[z.g],fix=z.cam.f==0||!!z.cam.one;
+ $('ng').textContent=gn;$('nn').textContent=name(z);$('nl').textContent=u==2?'2인권':p.length>1?'성인':'1매';$('np').textContent=won(p[0]);
+ $('rows').innerHTML=['앞열','중간열','뒷열'].map((t,i)=>`<button data-r="${i}" ${fix?'disabled':''} aria-pressed="${fix?!i:S.row==i}">${t}</button>`).join('');
+ $('sn').textContent=`${name(z)} 금액`;
+ const lb=u==2?['2인권 1장']:p.length>1?['성인','청소년','성인 서포터즈','청소년 서포터즈']:['1매'];
+ $('pr').innerHTML=p.map((v,i)=>`<div><span>${lb[i]}</span><b>${won(v)}</b></div>`).join('')+(u==2?`<div><span>1인당</span><b>${won(p[0]/2)}</b></div>`:'');
+ $('tx').innerHTML=text(z).map(([a,b])=>`<li><b>${a}</b><span>${b}</span></li>`).join('');
+ $('so').setAttribute('d',z.d);document.querySelectorAll('#map .z').forEach(e=>e.setAttribute('aria-pressed',e.dataset.z==S.sel));
+ $('ctr').hidden=Math.abs(yaw)<.05;cone();
+}
+const pick=id=>{S.sel=id;yaw=0;save();draw();V?.go()};
+
+/* 일정 */
+const GM=[['2026-12-31','21:30','삼성','예매 시작 30분 만에 매진. 당일 현장 입석 1만 원, 500장 예정'],['2027-01-10','14:00','DB'],['2027-01-14','19:00','SK'],['2027-01-21','19:00','한국가스공사'],['2027-01-26','19:00','삼성'],['2027-02-08','14:00','소노'],['2027-02-13','14:00','KT'],['2027-02-17','19:00','현대모비스'],['2027-03-07','14:00','LG'],['2027-03-13','14:00','KCC'],['2027-03-22','19:00','SK'],['2027-03-24','19:00','삼성'],['2027-03-28','16:30','DB'],['2027-04-08','19:00','한국가스공사']].map(([d,t,o,n])=>({d,t,o,n,at:Date.parse(d+'T'+t+':00+09:00')}));
+const TM={DB:['DB','#0b7a4b'],SK:['SK','#d8232f'],삼성:['삼성','#1c4fb4'],한국가스공사:['가스','#1d4f91'],소노:['소노','#2f9fc4'],KT:['KT','#2b2b2e'],현대모비스:['모비','#b5122b'],LG:['LG','#8e1537'],KCC:['KCC','#17356f']};
+const DAY=864e5,kst=ms=>new Date(ms+324e5),dw=ms=>'일월화수목금토'[kst(ms).getUTCDay()],md=ms=>`${kst(ms).getUTCMonth()+1}월 ${kst(ms).getUTCDate()}일(${dw(ms)})`,hm=t=>{const [h,m]=t.split(':');return`${+h}시${+m?` ${+m}분`:''}`};
+const opn=g=>Date.parse(g.d+'T'+S.ot+':00+09:00')-S.od*DAY,dn=ms=>Math.floor((ms+324e5)/DAY)-Math.floor((Date.now()+324e5)/DAY),left=ms=>{const n=dn(ms);return n<=0?'오늘':n==1?'내일':n+'일 뒤'};
+const utc=ms=>new Date(ms).toISOString().replace(/[-:]|\.\d+/g,'');
+const cal=g=>{const o=opn(g);return`https://calendar.google.com/calendar/render?action=TEMPLATE&amp;text=${encodeURIComponent('안양 정관장 '+g.o+'전 예매 시작(예상)')}&amp;dates=${utc(o)}/${utc(o+18e5)}&amp;details=${encodeURIComponent('경기: '+md(g.at)+' '+g.t+'\n예매: https://www.kbl.or.kr/ticket/regular')}`};
+const bd=g=>`<div class="bd" style="background:${TM[g.o][1]}">${TM[g.o][0]}</div>`;
+function games(){
+ const now=Date.now(),l=GM.filter(g=>g.at+72e5>now),nb=l.find(g=>!g.n&&opn(g)>now);
+ $('nx').innerHTML=nb?`${bd(nb)}<p>다음 예매 시작 예상, ${left(opn(nb))}</p><b>${md(opn(nb))} ${hm(S.ot)}</b><p>${nb.o}전 ${md(nb.at)} ${hm(nb.t)}</p><div class="go"><a href="https://www.kbl.or.kr/ticket/regular" target="_blank" rel="noopener">KBL 예매 열기</a><a href="${cal(nb)}" target="_blank" rel="noopener">캘린더에 넣기</a></div>`:'<p style="grid-column:1/-1">예매를 기다리는 홈경기가 없습니다.</p>';
+ const ms=[...new Set(l.map(g=>g.d.slice(0,7)))];
+ $('gl').innerHTML=ms.map(m=>`<div><p class="mo">${+m.slice(5)}월</p>${l.filter(g=>g.d.startsWith(m)).map(g=>{const o=opn(g),w=[0,6].includes(kst(g.at).getUTCDay());
+  return`<div class="g"><div class="d${w?' we':''}">${+g.d.slice(8)}<small>${dw(g.at)} ${g.t}</small></div>${bd(g)}<div><div class="t">${g.o}전</div><div class="soft">${g.n||(o>now?`예매 ${md(o)} ${hm(S.ot)} 예상`:'예매가 열렸을 시기입니다')}</div></div>${!g.n&&o>now?`<a href="${cal(g)}" target="_blank" rel="noopener" aria-label="${g.o}전 예매일을 구글 캘린더에 넣기">알림</a>`:'<span></span>'}</div>`}).join('')}</div>`).join('')||'<p>남은 정규시즌 홈경기가 없습니다.</p>';
+ $('od').textContent=S.od+'일 전';if(document.activeElement!=$('ot'))$('ot').value=S.ot;
+}
+const od=d=>{S.od=Math.min(14,Math.max(0,S.od+d));save();games()};
+$('om').onclick=()=>od(-1);$('op').onclick=()=>od(1);$('ot').onchange=e=>{if(e.target.value){S.ot=e.target.value;save();games()}};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)games()});
+
+$('map').onclick=e=>{const z=e.target.closest('[data-z]');if(z)pick(z.dataset.z)};
+$('map').onkeydown=e=>{const z=e.target.closest('[data-z]');if(z&&(e.key=='Enter'||e.key==' ')){e.preventDefault();pick(z.dataset.z)}};
+$('rows').onclick=e=>{const r=e.target.dataset.r;if(r==null)return;S.row=+r;save();draw();V?.go()};
+$('atk').onclick=()=>V?.flip();$('ctr').onclick=()=>{yaw=0;draw();V?.go()};
+const cv=$('cv'),turn=d=>{yaw=Math.max(-1.25,Math.min(1.25,yaw+d));$('ctr').hidden=Math.abs(yaw)<.05;cone();V?.now()};
+let dx=null;
+cv.onpointerdown=e=>{dx=e.clientX;cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(dx==null)return;turn((dx-e.clientX)/cv.clientWidth*1.3);dx=e.clientX};cv.onpointerup=cv.onpointercancel=()=>dx=null;
+cv.onkeydown=e=>{if(e.key=='ArrowLeft'||e.key=='ArrowRight'){e.preventDefault();turn(e.key=='ArrowLeft'?-.12:.12)}};
+if(!by(S.sel))S.sel='19';
+drawMap();draw();games();
+globalThis.seatApp={eye,yaw:()=>yaw,SEC,off,calm,ready:v=>{V=v},cv,msg:$('msg')};
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const A=globalThis.seatApp;
+const build=()=>{
+const T=THREE,cv=A.cv,rn=new T.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
+rn.outputEncoding=T.sRGBEncoding;rn.toneMapping=T.ACESFilmicToneMapping;rn.toneMappingExposure=1.18;rn.shadowMap.enabled=true;rn.shadowMap.type=T.PCFSoftShadowMap;
+const sc=new T.Scene();sc.background=new T.Color('#0d0709');sc.fog=new T.Fog('#0d0709',45,95);
+const cam=new T.PerspectiveCamera(50,1.6,.12,150);
+let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+const std=(c,r=.8,m=0)=>new T.MeshStandardMaterial({color:new T.Color(c).convertSRGBToLinear(),roughness:r,metalness:m}),mesh=(g,m,x=0,y=0,z=0,p=sc)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);p.add(o);return o},bx=(w,h,d,m,x,y,z,p)=>mesh(new T.BoxGeometry(w,h,d),m,x,y,z,p);
+
+/* 조명 */
+sc.add(new T.HemisphereLight('#fff3e6','#4a2a2c',.8));
+const sun=new T.DirectionalLight('#fff6ea',1.15);sun.position.set(5,24,-7);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-18,right:18,top:13,bottom:-13,near:5,far:40});sun.shadow.bias=-.0006;sc.add(sun);
+for(const x of [-9,9]){const s=new T.SpotLight('#fff1dc',.75,60,.75,.7,1);s.position.set(x,18,0);s.target.position.set(x*.6,0,0);sc.add(s,s.target)}
+
+/* 코트 바닥 */
+{const c=document.createElement('canvas'),k=60;c.width=34*k;c.height=21*k;const g=c.getContext('2d');
+ g.fillStyle='#1c1315';g.fillRect(0,0,c.width,c.height);g.translate(17*k,10.5*k);g.scale(k,k);
+ g.fillStyle='#d9a566';g.fillRect(-14,-7.5,28,15);
+ for(let y=-7.5;y<7.5;y+=.125)for(let x=-14-rnd()*2;x<14;){const w=1.1+rnd()*1.6,l=62+rnd()*9;g.fillStyle=`hsl(${31+rnd()*4} ${54+rnd()*8}% ${l}%)`;const a=Math.max(-14,x),b=Math.min(14,x+w);if(b>a)g.fillRect(a,y,b-a-.012,.118);x+=w}
+ g.fillStyle='#b3122ae0';for(const s of [-1,1])g.fillRect(s<0?-14:8.2,-2.45,5.8,4.9);
+ g.globalAlpha=.16;g.beginPath();g.arc(0,0,1.8,0,7);g.fill();g.globalAlpha=1;
+ g.strokeStyle='#fff';g.lineWidth=.06;g.strokeRect(-14,-7.5,28,15);const P=f=>{g.beginPath();f();g.stroke()};
+ P(()=>{g.moveTo(0,-7.5);g.lineTo(0,7.5)});P(()=>g.arc(0,0,1.8,0,7));
+ for(const s of [-1,1]){g.save();g.scale(s,1);P(()=>{g.moveTo(14,-6.6);g.lineTo(11.01,-6.6);g.arc(12.425,0,6.75,Math.PI+1.36,Math.PI-1.36,true);g.lineTo(14,6.6)});g.strokeRect(8.2,-2.45,5.8,4.9);P(()=>g.arc(8.2,0,1.8,Math.PI/2,Math.PI*1.5));g.setLineDash([.35,.35]);P(()=>g.arc(8.2,0,1.8,-Math.PI/2,Math.PI/2));g.setLineDash([]);P(()=>g.arc(12.425,0,1.25,Math.PI/2,Math.PI*1.5));g.restore()}
+ g.fillStyle='#e8d9dc';g.font='800 1.25px sans-serif';g.textAlign='center';g.textBaseline='middle';
+ for(const [s,r] of [[-1,-Math.PI/2],[1,Math.PI/2]]){g.save();g.translate(s*15.4,0);g.rotate(r);g.fillText('ANYANG',0,0);g.restore()}
+ g.fillText('ANYANG',-6,-9.05);g.fillText('ANYANG',6,-9.05);
+ const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=rn.capabilities.getMaxAnisotropy();
+ const f=mesh(new T.PlaneGeometry(34,21),new T.MeshStandardMaterial({map:t,roughness:.36,color:'#c9a987'}),0,.01,0);f.rotation.x=-Math.PI/2;f.receiveShadow=true;
+ const b=mesh(new T.PlaneGeometry(80,64),std('#241719',.9));b.rotation.x=-Math.PI/2}
+
+/* 관중석 */
+const seats=[],step=std('#4a3d40',.95),D2=8.5/13,H2=4.4/13,D1=6/9,H1=2.6/9;
+{const v=[],q=(a,b,c,d)=>v.push(...a,...b,...c,...a,...c,...d),e=(o,h,t)=>[Math.cos(t)*(14+o),h,Math.sin(t)*(7.5+o)],N=120;
+ for(let i=0;i<14;i++)for(let k=0;k<N;k++){const a=k/N*Math.PI*2,b=(k+1)/N*Math.PI*2,o=12.1+i*D2,h=5+i*H2;q(e(o,h,a),e(o,h,b),e(o+D2,h,b),e(o+D2,h,a));if(i)q(e(o,h-H2,a),e(o,h-H2,b),e(o,h,b),e(o,h,a))}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.computeVertexNormals();step.side=T.DoubleSide;mesh(g,step);
+ const wall=(o,y0,y1,m)=>{const w=[];for(let k=0;k<N;k++){const a=k/N*Math.PI*2,b=(k+1)/N*Math.PI*2;w.push(...e(o,y0,a),...e(o,y0,b),...e(o,y1,b),...e(o,y0,a),...e(o,y1,b),...e(o,y1,a))}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(w,3));g.computeVertexNormals();m.side=T.DoubleSide;return mesh(g,m)};
+ wall(12.1,0,4,std('#2a171b',.9));wall(12.08,4,4.95,std('#a81029',.6));wall(12.04,4.36,4.5,new T.MeshBasicMaterial({color:'#ffb3bf'}));wall(21.4,9.4,18,std('#1d1114',1));
+ const rail=h=>{const p=[];for(let k=0;k<N;k++)p.push(new T.Vector3(...e(12.15,h,k/N*Math.PI*2)));return new T.TubeGeometry(new T.CatmullRomCurve3(p,true),240,.022,5,true)},rm=std('#b9b2b3',.35,.7);
+ mesh(rail(5.82),rm);mesh(rail(5.45),rm);
+ for(const [n,a,b] of A.SEC)for(let i=0;i<14;i++){const o=12.5+i*D2,h=5+i*H2,r=Math.PI/180,mid=(a+b)/2*r,arc=(b-a-3)*r*Math.hypot((14+o)*Math.sin(mid),(7.5+o)*Math.cos(mid)),c=Math.floor(arc/.56);
+  for(let k=0;k<c;k++){const t=(a+1.5)*r+(k+.5)/c*(b-a-3)*r;seats.push([...e(o,h,t),Math.atan2(-Math.cos(t)*(14+o),-Math.sin(t)*(7.5+o)),n==15||n==16?2:0])}}}
+/* 1층 */
+{const row=(f,n,cheer)=>{for(let i=0;i<10;i++){const o=3.5+i*D1,h=.7+i*H1;f(o,h,i);}};
+ for(const s of [-1,1]){
+  row((o,h,i)=>{const z=s*(7.5+o);bx(25.6,h,D1,step,0,h/2,z+s*.1);for(let x=-12.4;x<=12.4;x+=.56){if(Math.abs(Math.abs(x)-4.4)<.5)continue;seats.push([x,h,z,s>0?Math.PI:0,x>4?1:0])}});
+  row((o,h,i)=>{const x=s*(14+o);bx(D1,h,13,step,x+s*.1,h/2,0);for(let z=-6.1;z<=6.1;z+=.56)seats.push([x,h,z,s>0?-Math.PI/2:Math.PI/2,s>0?2:0])});
+  const tm=std('#e9e2e2',.5),tb=std('#7d0c1e',.6);for(const x of [-8.5,0,8.5]){bx(7.6,.05,.42,tm,x,1.42,s*10.45);bx(7.6,.62,.04,tb,x,1.1,s*10.28)}
+ }
+ const ch=std('#26282d',.6);const chair=(x,z,r)=>{const g=new T.Group();g.position.set(x,0,z);g.rotation.y=r;sc.add(g);bx(.46,.06,.46,ch,0,.45,0,g);bx(.46,.5,.05,ch,0,.75,-.22,g);bx(.4,.42,.36,ch,0,.22,0,g)};
+ for(let x=-12;x<=12;x+=.62){if(Math.abs(x)>.4)seats.push([x,-.02,-9.2,0,x>0?1:0,1]),chair(x,-9.2,0)}
+ for(let x=3;x<=11.500;x+=.7){chair(x,9.1,Math.PI);chair(-x-1,9.1,Math.PI);if(x<9){seats.push([x,-.02,9.1,Math.PI,2,1]);seats.push([-x-1,-.02,9.1,Math.PI,3,1])}}
+ bx(5,.75,.6,std('#a81029',.5),-1.4,.38,8.9)}
+
+/* 의자와 관중 */
+const m4=new T.Matrix4(),q4=new T.Quaternion(),up=new T.Vector3(0,1,0),one=new T.Vector3(1,1,1),zero=new T.Vector3(0,0,0),v3=new T.Vector3(),col=new T.Color(),lin=c=>col.set(c).convertSRGBToLinear();
+{const real=seats.filter(s=>!s[5]),g=new T.BoxGeometry(.46,.42,.08),im=new T.InstancedMesh(g,std('#fff',.7),real.length);
+ real.forEach((s,i)=>{q4.setFromAxisAngle(up,s[3]);v3.set(-Math.sin(s[3])*.2,.62,-Math.cos(s[3])*.2);m4.compose(v3.add(new T.Vector3(s[0],s[1],s[2])),q4,one);im.setMatrixAt(i,m4);im.setColorAt(i,lin(s[1]<4.500?'#8c1226':'#5d1a26'))});sc.add(im)}
+const ppl=seats.filter(s=>s[5]||rnd()<.84);
+const lathe=p=>new T.LatheGeometry(p.map(a=>new T.Vector2(...a)),9);
+const gB=lathe([[0,0],[.2,0],[.215,.2],[.2,.42],[.09,.52],[0,.53]]),gH=new T.SphereGeometry(.112,10,8),gA=new T.SphereGeometry(.122,9,6,0,7,0,1.65),gL=new T.BoxGeometry(.36,.15,.42);
+const wear=['#e9e3df','#33353c','#22365e','#6f7075','#c9b69a','#46525c','#7e2b36','#d9d3cf','#1f1f23','#5a6b52'],skin=['#e6b893','#dca983','#efc7a5'],hair=['#17110f','#241813','#3a271d','#0e0c0c'];
+const mk=(g)=>{const im=new T.InstancedMesh(g,std('#fff',.85),ppl.length);sc.add(im);return im},iB=mk(gB),iH=mk(gH),iA=mk(gA),iL=mk(gL);
+const base=ppl.map((s,i)=>{const red=rnd()<[.2,.42,.86,0][s[4]],c=s[4]==3?'#f2f2f2':red?(rnd()<.85?'#cf1a34':'#f4eeee'):wear[Math.floor(rnd()*10)];
+ iB.setColorAt(i,lin(c));iL.setColorAt(i,lin(rnd()<.6?'#23252c':'#3b4a63'));iH.setColorAt(i,lin(skin[i%3]));iA.setColorAt(i,lin(hair[Math.floor(rnd()*4)]));
+ return{x:s[0],y:s[1],z:s[2],r:s[3]+(rnd()-.5)*.35,k:.94+rnd()*.13,lean:rnd()*.05}});
+const place=(c)=>{base.forEach((p,i)=>{const d=Math.hypot(p.x-c[0],p.z-c[2]),near=d<2.1&&Math.abs(p.y-c[1])<2.4;const s=near?zero:one,f=p.lean+.02,sx=Math.sin(p.r),cz=Math.cos(p.r);q4.setFromAxisAngle(up,p.r);
+ const put=(im,h,fw)=>{m4.compose(v3.set(p.x+sx*fw,p.y+h*p.k,p.z+cz*fw),q4,s);im.setMatrixAt(i,m4)};put(iB,.44,-.02+f);put(iH,1.1,.02+f*2);put(iA,1.115,.005+f*2);put(iL,.5,.2)});
+ for(const im of [iB,iH,iA,iL])im.instanceMatrix.needsUpdate=true};
+for(const im of [iB,iH,iA,iL])im.frustumCulled=false;
+
+/* 천장 */
+{const r=mesh(new T.PlaneGeometry(90,70),std('#150c0e',1),0,18.5,0);r.rotation.x=Math.PI/2;const b=std('#3b2c30',.8,.3),lm=new T.MeshBasicMaterial({color:'#fffaf0'});
+ for(let x=-30;x<=30;x+=7.5){bx(.28,.28,60,b,x,16.4,0);bx(.2,.2,60,b,x,17.6,0);for(let z=-28;z<28;z+=3.5){const o=bx(.1,1.7,.1,b,x,17,z+1);o.rotation.x=z/3.5%2?.8:-.8}}
+ for(const z of [-13,-6.5,6.5,13]){bx(60,.2,.2,b,0,16.3,z);for(let x=-15;x<=15;x+=5)bx(1.5,.1,.55,lm,x,16.05,z)}}
+
+/* 골대 */
+for(const s of [-1,1]){const g=new T.Group();g.scale.x=1;g.rotation.y=s>0?0:Math.PI;sc.add(g);const pad=std('#a81029',.55),st=std('#2b2527',.45,.5);
+ const b1=bx(1.7,1.15,.95,pad,16.1,.6,0,g);b1.castShadow=true;const arm=bx(.26,3.3,.26,st,15.25,2.15,0,g);arm.rotation.z=.42;const a2=bx(1.8,.18,.2,st,13.78,3.4,0,g);a2.rotation.z=-.06;a2.castShadow=arm.castShadow=true;
+ mesh(new T.BoxGeometry(.03,1.05,1.8),new T.MeshStandardMaterial({color:'#dfeaf2',transparent:true,opacity:.3,roughness:.08,metalness:.2}),12.8,3.425,0,g);
+ const fr=(w,h,y,t,c)=>{for(const k of [-1,1]){bx(.05,t,w,c,12.79,y+k*h/2,0,g);bx(.05,h,t,c,12.79,y,k*w/2,g)}};const wh=new T.MeshBasicMaterial({color:'#f6f6f6'});fr(1.8,1.05,3.425,.045,wh);fr(.59,.45,3.27,.04,wh);
+ bx(.07,.07,1.84,pad,12.79,2.9,0,g);
+ const rim=mesh(new T.TorusGeometry(.23,.013,8,28),std('#ff5316',.4),12.425,3.05,0,g);rim.rotation.x=Math.PI/2;bx(.16,.04,.12,std('#ff5316',.4),12.72,3.04,0,g);
+ const n=[],R=[[.225,3.05],[.185,2.9],[.155,2.75],[.135,2.6]];for(let l=0;l<3;l++)for(let i=0;i<12;i++){const a=(i+(l%2)*.5)/12*Math.PI*2;for(const k of [-.5,.5]){const c=a+k/12*Math.PI*2;n.push(12.425+Math.cos(a)*R[l][0],R[l][1],Math.sin(a)*R[l][0],12.425+Math.cos(c)*R[l+1][0],R[l+1][1],Math.sin(c)*R[l+1][0])}}
+ const ng=new T.BufferGeometry();ng.setAttribute('position',new T.Float32BufferAttribute(n,3));g.add(new T.LineSegments(ng,new T.LineBasicMaterial({color:'#fff'})))}
+
+/* 선수 */
+const team=new T.Group();sc.add(team);
+{const limb=(p,a,b,r0,r1,m)=>{const A0=new T.Vector3(...a),B0=new T.Vector3(...b),d=B0.clone().sub(A0),o=new T.Mesh(new T.CylinderGeometry(r1,r0,d.length(),9),m);o.position.copy(A0).addScaledVector(d,.5);o.quaternion.setFromUnitVectors(up,d.normalize());o.castShadow=true;p.add(o);const j=new T.Mesh(new T.SphereGeometry(r1,8,6),m);j.position.copy(B0);j.castShadow=true;p.add(j)};
+ const num=(n,c)=>{const k=document.createElement('canvas');k.width=k.height=64;const g=k.getContext('2d');g.fillStyle=c;g.font='800 50px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(n,32,35);const t=new T.CanvasTexture(k);t.encoding=T.sRGBEncoding;return new T.MeshBasicMaterial({map:t,transparent:true})};
+ const player=(x,z,face,kit,nc,n,pose)=>{const g=new T.Group();g.position.set(x,0,z);g.rotation.y=face;g.scale.setScalar(.98+rnd()*.07);team.add(g);
+  const sk=std(skin[Math.floor(rnd()*3)],.6),k=std(kit,.65),sh=std(kit=='#f4f4f4'?'#f4f4f4':'#e9e9e9',.5),lo=pose=='d'?.16:pose=='b'?.1:0,w=pose=='d'?.34:.18,hp=.98-lo;
+  for(const s of [-1,1]){const f=pose=='r'?s*.24:0;limb(g,[s*w,.09,f-.04],[s*w*.85,.5-lo*.3,f+.12],.05,.068,sk);limb(g,[s*w*.85,.5-lo*.3,f+.12],[s*.11,hp,0],.07,.1,sk);limb(g,[s*w*.8,.58-lo*.3,f*.8+.1],[s*.1,hp+.02,0],.125,.13,k);const b=bx(.11,.1,.3,sh,s*w,.05,f+.03,g);b.castShadow=true}
+  const to=new T.Group();to.position.y=hp;to.rotation.x=pose=='d'?.32:pose=='b'?.25:.08;g.add(to);
+  const t=new T.Mesh(new T.CylinderGeometry(.2,.165,.56,14),k);t.scale.z=.66;t.position.y=.3;t.castShadow=true;to.add(t);const s2=new T.Mesh(new T.SphereGeometry(.2,14,8,0,7,0,1.6),k);s2.scale.set(1,.45,.66);s2.position.y=.575;s2.castShadow=true;to.add(s2);
+  for(const f of [1,-1]){const p=new T.Mesh(new T.PlaneGeometry(.26,.26),num(n,nc));p.position.set(0,.36,f*.135);if(f<0)p.rotation.y=Math.PI;to.add(p)}
+  limb(to,[0,.6,0],[0,.74,.01],.055,.05,sk);const hd=mesh(new T.SphereGeometry(.108,16,12),sk,0,.84,.015,to);hd.scale.y=1.18;hd.castShadow=true;const hr=mesh(new T.SphereGeometry(.115,14,9,0,7,0,1.5),std(hair[Math.floor(rnd()*4)],.9),0,.865,0,to);hr.rotation.x=-.25;
+  const hands={d:[[[.42,.42,.18],[.6,.62,.36]],[[-.42,.42,.18],[-.6,.62,.36]]],b:[[[.3,.32,.16],[.34,.02,.4]],[[-.34,.36,.1],[-.36,.3,.34]]],r:[[[.28,.3,.1],[.24,.4,.34]],[[-.28,.3,-.06],[-.26,.24,.2]]],u:[[[.3,.78,.06],[.24,1.08,.1]],[[-.3,.4,.12],[-.3,.3,.36]]]}[pose];
+  hands.forEach(([e,h],i)=>{const s=i?-1:1;limb(to,[s*.22,.55,0],e,.058,.048,sk);limb(to,e,h,.046,.038,sk);mesh(new T.SphereGeometry(.052,8,6),sk,...h,to)})};
+ const R='#d3142f',W='#f4f4f4';/* 공격은 홈, +x 골대 방향 */
+ const hoop=(x,z)=>Math.atan2(12.4-x,-z);
+ [[5,.4,7,'b'],[7.6,-5.4,11,'r'],[7.2,5.6,23,'r'],[12.7,-6.7,3,'u'],[10.4,2.9,41,'u']].forEach(([x,z,n,p],i)=>{player(x,z,i<3?hoop(x,z):Math.atan2(5-x,-z),R,'#fff',n,p);const k=[.22,.2,.22,.4,.17][i],dx=x+(12.4-x)*k,dz=z*(1-k)-.15;player(dx,dz,Math.atan2(x-dx,z-dz),W,'#1d3f8f',[5,8,14,30,55][i],'d')});
+ const bl=mesh(new T.SphereGeometry(.122,18,14),std('#d9661c',.65),5.36,.62,.72,team);bl.castShadow=true}
+
+/* 카메라 */
+const aim=()=>{const c=A.eye(),d=Math.hypot(c[0],c[2]);return{c,a:Math.atan2(-c[2],-c[0]),p:Math.atan2(1.1-c[1],d)-(d>17?.035:-.02)}};
+let cur=aim(),af=0;
+const size=()=>{const w=cv.clientWidth,h=cv.clientHeight;if(!w)return;rn.setPixelRatio(Math.min(devicePixelRatio||1,2));rn.setSize(w,h,false);cam.aspect=w/h;cam.fov=2*Math.atan(Math.tan(.63)/cam.aspect)*180/Math.PI;if(cam.fov>56)cam.fov=56;cam.updateProjectionMatrix()};
+const render=()=>{const a=cur.a+A.yaw(),k=Math.cos(cur.p);cam.position.set(...cur.c);cam.lookAt(cur.c[0]+Math.cos(a)*k,cur.c[1]+Math.sin(cur.p),cur.c[2]+Math.sin(a)*k);rn.render(sc,cam)};
+const go=()=>{cancelAnimationFrame(af);const to=aim(),fr={...cur,c:[...cur.c]};place(to.c);let da=to.a-fr.a;da=Math.atan2(Math.sin(da),Math.cos(da));
+ if(A.calm()||Math.hypot(...to.c.map((v,i)=>v-fr.c[i]))<.01){cur=to;return render()}
+ let t0=0;const f=t=>{t0=t0||t;const k=Math.min(1,(t-t0)/650),e=k<.5?4*k**3:1-((-2*k+2)**3)/2;cur={c:fr.c.map((v,i)=>v+(to.c[i]-v)*e+(i==1?Math.sin(k*Math.PI)*1.6:0)),a:fr.a+da*e,p:fr.p+(to.p-fr.p)*e};if(k==1)cur=to;render();if(k<1)af=requestAnimationFrame(f)};af=requestAnimationFrame(f)};
+size();place(cur.c);render();A.msg.remove();
+const ro=new ResizeObserver(()=>{size();render()});ro.observe(cv);
+cv.addEventListener('webglcontextrestored',render);
+A.ready({go,now:render,flip:()=>{team.rotation.y=team.rotation.y?0:Math.PI;render()}});
+};
+requestAnimationFrame(()=>setTimeout(()=>{try{build()}catch(e){console.error(e);A.msg.textContent='이 기기에서는 3D 시야를 표시할 수 없습니다'}}));
+}
+</script>
+</body>
+</html>
