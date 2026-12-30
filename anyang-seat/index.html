@@ -16,7 +16,7 @@
 body{color-scheme:dark;margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Pretendard Variable',Pretendard,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
 h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
 h2{font-size:24px;font-weight:800;line-height:1.2;letter-spacing:-.02em}
-button,input{font:inherit;color:inherit}button{cursor:pointer}
+button,input{font:inherit;color:inherit}button{cursor:pointer}[hidden]{display:none!important}
 .in{max-width:1180px;margin:auto;padding:0 16px}
 .soft{color:var(--soft);font-size:14px}
 :focus-visible{outline:3px solid #fff;outline-offset:2px}
@@ -37,10 +37,14 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 .now span{font-size:15px;color:#f3e3e6}.now .p{text-align:right;white-space:nowrap}.now .p b{font-size:22px}
 #msg{position:absolute;inset:0;display:grid;place-items:center;color:var(--soft);font-size:15px}
 .ctl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:10px 16px}
-#rows{display:grid;grid-template-columns:repeat(3,1fr);background:var(--pan);border-radius:12px;padding:3px}
+#rows{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--pan);border-radius:12px;padding:3px}
 #rows button{min-height:40px;border:0;background:none;border-radius:9px;color:var(--soft);font-weight:600;font-size:15px}
 #rows button[aria-pressed=true]{background:#fff;color:#1a0c10}
 #rows button:disabled{cursor:default}#rows button:disabled[aria-pressed=false]{opacity:.35}
+#rows .go{background:#fff;color:#1a0c10}#rows .ar{color:#fff;font-size:19px}
+#grid{margin:0 16px 8px;background:var(--pan);border-radius:16px;padding:10px 8px;display:grid;gap:8px}
+#sg{display:block;width:100%;height:auto;touch-action:pan-y;cursor:pointer}#sg text{fill:#c9b3b7;font-weight:600;text-anchor:middle;pointer-events:none}
+#grid p{font-size:13px;line-height:1.45;color:var(--soft);padding:0 6px}
 #atk{min-height:46px;border:0;border-radius:12px;background:var(--pan);padding:0 14px;font-weight:600;font-size:15px}
 #map{display:block;width:min(100% - 20px,max(300px,63svh - 78px),600px);margin:0 auto 6px;touch-action:manipulation;overflow:visible}
 #map .z{cursor:pointer;outline:none}#map .z path.s{transition:opacity .2s}
@@ -59,7 +63,10 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 </div>
 <div class="ctl"><div id="rows" role="group" aria-label="열 위치"></div><button id="atk">공격 방향 ⇄</button></div>
 </div>
+<div>
 <svg id="map" viewBox="0 0 400 400" role="group" aria-label="구역 배치도"></svg>
+<div id="grid" hidden><svg id="sg" role="img" aria-label="구역 안 좌석 배치. 화살표 버튼으로도 자리를 옮길 수 있습니다."></svg><p id="gp"></p></div>
+</div>
 </section>
 
 <style>
@@ -115,7 +122,7 @@ details{border-top:1px solid var(--line);padding-top:6px}summary{min-height:44px
 <script>
 {
 const $=i=>document.getElementById(i),won=n=>n.toLocaleString('ko-KR')+'원',KEY='anyang-seat-v3',calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
-let S={sel:'19',row:1,od:5,ot:'15:00'};
+let S={at:{},sel:'19',row:1,od:5,ot:'15:00'};
 try{S={...S,...JSON.parse(localStorage.getItem(KEY))}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
@@ -161,10 +168,31 @@ const text=z=>{const i=z.id,n=+i.replace(/\D/g,''),f=z.cam.f,r=[];
  r.push(['주의',i=='CZ'?'경기당 자리가 매우 적을 수 있습니다.':n==5||n==15||n==16?'소리가 크고 서서 응원하는 사람이 많을 수 있습니다. 골대 구조물이 시야에 걸립니다.':n==1&&f==1||n==9||n==10?'골대 구조물이 시야에 걸리고 반대편 골대는 멉니다.':n==6||n==8||n==7&&f==1?'벤치나 기록석 쪽입니다. 서 있는 사람에게 가리는지 앞열은 특히 확인하세요.':z.g=='tb'?'2인권이라 두 자리씩 예매합니다.':z.g=='bo'?'2인권입니다. 앞쪽 난간이나 유리가 시야에 걸리는지 확인하세요.':n==12?'앞쪽 일부는 기자석입니다.':BO.includes(i)?'1열은 부스터석으로 따로 판매합니다.':f==0?'공이나 선수가 넘어올 수 있으니 어린이와 함께라면 주의하세요.':f==1?'가운데 구역일수록 빨리 마감될 수 있습니다.':'앞열은 난간이나 유리가 시야에 걸리는지 확인하세요.']);
  return r};
 
+/* 좌석 배치: KBL 예매창 화면을 읽어 옮김. 칸 번호는 관중이 코트를 볼 때 오른쪽이 +.
+   1층·플로어는 코트 중앙이 0(한 칸 0.375m), 19구역은 왼쪽 끝이 0. 4구역 A~C열의 바깥쪽 끝은 화면이 잘려 2구역과 대칭으로 채움 */
+const seq=(...r)=>r.flatMap(([a,b,d=1])=>Array.from({length:Math.round((b-a)/d)+1},(_,i)=>a+i*d)),neg=l=>l.map(v=>-v).reverse(),H3=[[1.5,17.5]],M3=[[5.5,17.5]];
+const L2=[['A',seq([32.5,49.5])],['B',seq([22.5,25.5],[27.5,30.5],[32.5,49.5])],['C',seq([22.5,46.5])],['D',seq([22.5,43.5])],['E',seq([22.5,39.5])],['F',seq([22.5,31.5])],['G',seq([22.5,31.5])],['H',seq([22.5,25.5])]];
+const both=h=>[...neg(seq(...h)),...seq(...h)],T2=[23,25,28,30];
+const LAY={
+'19':[...'ABCD'].map(r=>[r,seq([0,13])]).concat([['E',seq([0,14])]],[...'FG'].map(r=>[r,seq([0,21])]),[...'HIJ'].map(r=>[r,seq([0,22])]),[['K',seq([0,23])]],[...'LMN'].map(r=>[r,seq([9,23])])),
+'2':L2,'4':L2.map(([r,c])=>[r,neg(c)]),
+'3':[['B',[-16.5,-15.5,-14.5,-13.5,-11.5,-10.5,-8.5,-7.5,-6.5,-5.5,6.5,7.5,8.5,9.5,11.5,12.5,14.5,15.5,16.5,17.5]],...[...'CDE'].map(r=>[r,both(M3)]),...[...'FGH'].map(r=>[r,both(H3)])],
+S2:[['A',T2]],S4:[['A',neg(T2)]],S3:[['A',[-16,-14,-11,-8,-6,7,9,12,15,17]]],
+R1:[...'AB'].map(r=>[r,seq([4.9,32.9,2],[35.6,39.6,2])]),R2:[...'AB'].map(r=>[r,neg(seq([5,39,2]))])};
+const lay=()=>LAY[S.sel],ri=l=>l.charCodeAt(0)-65,PX=.375;
+const at=()=>{const l=lay();if(!l)return null;let [r,k]=S.at[S.sel]||[];if(!l[r]){r=l.length>>1;k=null}const c=l[r][1];if(k==null||k<0||k>=c.length)k=c.length>>1;return{r,k,row:l[r][0],i:ri(l[r][0]),c:c[k]}};
+const ang=t=>{const o=12.5+t.i*8.5/13,a=rad(79);return 88.8-(t.c+.5)*.53/Math.hypot((14+o)*Math.sin(a),(7.5+o)*Math.cos(a))*180/Math.PI};
+const seatName=()=>{const t=at(),z=by(S.sel);return`${t.row}열 왼쪽에서 ${t.k+1}번째${z.g=='tb'?' 테이블':''}`};
+let zoom=false;
+
 /* 자리의 실제 좌표(m): 코트 중앙이 0, x는 홈 골대 쪽, z는 벤치 쪽 */
 const off=(f,r)=>f==1?[3.5+r*6,1.9+r*2.6]:[12.5+r*8.5,6.2+r*4.4];
-const eye=()=>{const z=by(S.sel),q=z.cam;if(q.f==0)return[q.x,1.25,q.y];
- const [o,h]=off(q.f,q.one?0:[2/13,.5,1][S.row]);
+const eye=()=>{const z=by(S.sel),q=z.cam,t=at();
+ if(t&&S.sel=='19'){const [o,h]=off(2,t.i/13),a=rad(ang(t));return[Math.cos(a)*(14+o),h,Math.sin(a)*(7.5+o)]}
+ if(t&&z.g=='fl')return[-t.c*PX,1.25,-9.05-t.i*.72];
+ if(t){const [o,h]=off(1,t.i/9);return[-t.c*PX,h,-7.5-o]}
+ if(q.f==0)return[q.x,1.25,q.y];
+ const [o,h]=off(q.f,q.one?0:[2/13,.5,q.s=='B'?(S.sel=='7'?8/9:7/9):1][S.row]);
  if(q.a!=null)return[Math.cos(rad(q.a))*(14+o),h,Math.sin(rad(q.a))*(7.5+o)];
  return q.s=='L'?[-14-o,h,0]:q.s=='R'?[14+o,h,0]:[q.x,h,q.s=='T'?-7.5-o:7.5+o]};
 let yaw=0,V=null;
@@ -177,8 +205,11 @@ function drawMap(){
  for(const z of Z)h+=`<g class="z" role="button" tabindex="0" data-z="${z.id}" aria-label="${G[z.g][0]} ${name(z)}, ${won(G[z.g][3][0])}"><path class="s" d="${z.d}" fill="${G[z.g][1]}" ${z.g=='fl'||z.g=='cz'?'stroke="transparent" stroke-width="9"':''}/>${z.arcs?`<path d="${z.arcs}" fill="none" stroke="#fff" stroke-opacity=".13" pointer-events="none"/>`:''}<text x="${f1(z.tx)}" y="${f1(z.ty+(/^\d+$/.test(z.label)?6.5:4.5))}" font-size="${/^\d+$/.test(z.label)?19:12.5}">${z.label}</text></g>`;
  $('map').innerHTML=h+`<g pointer-events="none"><path id="cn" fill="url(#cone)"/><path id="so" fill="none" stroke="#fff" stroke-width="3.500" stroke-linejoin="round"/><circle id="dt" r="5.500" fill="#fff" stroke="#12090b" stroke-width="2"/></g>`;
 }
-function cone(){const z=by(S.sel);let x=z.tx,y=z.ty;
- if(z.cam.a!=null){const r=z.cam.one?139:(BO.includes(z.id)||z.id=='12'?[161,161,161]:[139,139,139])[S.row];[x,y]=pt(r,z.cam.a)}
+function cone(){const z=by(S.sel);let x=z.tx,y=z.ty;const t=at(),w=t&&Math.abs(t.c);
+ if(t&&S.sel=='19')[x,y]=pt(139+t.i/13*56,ang(t));
+ else if(t&&z.g=='fl'){x=200-t.c*PX/14*75;y=147+t.i*8}
+ else if(t){x=200-Math.sign(t.c)*(w<20?w*39/18:42+(w-22.5)*58/27);y=z.g=='tb'?130:109-t.i*5}
+ else if(z.cam.a!=null){const r=z.cam.one?139:(BO.includes(z.id)||z.id=='12'?[161,161,161]:[139,139,139])[S.row];[x,y]=pt(r,z.cam.a)}
  else if(z.cam.s=='T')y=z.cam.one?135:109;else if(z.cam.s=='B')y=z.cam.one?265:291;else if(z.cam.s=='L')x=98;else if(z.cam.s=='R')x=302;
  else if(z.id=='CZ')y=242;else if(z.id[0]=='R')y=158;else x=z.id=='P1'?122:278;
  const a=Math.atan2(C-y,C-x)*180/Math.PI+yaw*180/Math.PI,p=d=>`${f1(135*Math.cos(rad(d)))} ${f1(135*Math.sin(rad(d)))}`;
@@ -186,8 +217,9 @@ function cone(){const z=by(S.sel);let x=z.tx,y=z.ty;
  $('dt').setAttribute('cx',x);$('dt').setAttribute('cy',y)}
 function draw(){
  const z=by(S.sel),[gn,,u,p]=G[z.g],fix=z.cam.f==0||!!z.cam.one;
- $('ng').textContent=gn;$('nn').textContent=name(z);$('nl').textContent=u==2?'2인권':p.length>1?'성인':'1매';$('np').textContent=won(p[0]);
- $('rows').innerHTML=['앞열','중간열','뒷열'].map((t,i)=>`<button data-r="${i}" ${fix?'disabled':''} aria-pressed="${fix?!i:S.row==i}">${t}</button>`).join('');
+ const sm=at(),zm=zoom&&!!sm;$('ng').textContent=sm?`${gn} ${name(z)}`:gn;$('nn').textContent=sm?seatName():name(z);$('nl').textContent=u==2?'2인권':p.length>1?'성인':'1매';$('np').textContent=won(p[0]);
+ $('rows').innerHTML=zm?[['l','←','왼쪽 자리'],['r','→','오른쪽 자리'],['u','↑','코트 쪽 열'],['d','↓','뒤쪽 열']].map(([m,t,a])=>`<button class="ar" data-m="${m}" aria-label="${a}">${t}</button>`).join(''):sm?'<button class="go" data-go="1">이 구역에서 자리 고르기</button>':['앞열','중간열','뒷열'].map((t,i)=>`<button data-r="${i}" ${fix?'disabled':''} aria-pressed="${fix?!i:S.row==i}">${t}</button>`).join('');
+ $('atk').textContent=zm?'전체 배치도':'공격 방향 ⇄';$('map').toggleAttribute('hidden',zm);$('grid').hidden=!zm;if(zm)drawGrid();
  $('sn').textContent=`${name(z)} 금액`;
  const lb=u==2?['2인권 1장']:p.length>1?['성인','청소년','성인 서포터즈','청소년 서포터즈']:['1매'];
  $('pr').innerHTML=p.map((v,i)=>`<div><span>${lb[i]}</span><b>${won(v)}</b></div>`).join('')+(u==2?`<div><span>1인당</span><b>${won(p[0]/2)}</b></div>`:'');
@@ -195,7 +227,26 @@ function draw(){
  $('so').setAttribute('d',z.d);document.querySelectorAll('#map .z').forEach(e=>e.setAttribute('aria-pressed',e.dataset.z==S.sel));
  $('ctr').hidden=Math.abs(yaw)<.05;cone();
 }
-const pick=id=>{S.sel=id;yaw=0;save();draw();V?.go()};
+/* 구역 안 좌석 */
+let gm;
+function drawGrid(){
+ const l=lay(),z=by(S.sel),tb=z.g=='tb',all=l.flatMap(r=>r[1]),lo=Math.min(...all),hi=Math.max(...all),wd=tb?1.7:z.g=='fl'?1.5:1,cw=Math.min(tb?18:20,322/(hi-lo+wd)),rh=l.length>10?20:l.length>3?27:46,x0=26+(322-cw*(hi-lo+wd))/2,H=30+l.length*rh+(S.sel=='3'?20:0),t=at(),w=cw*wd,X=c=>x0+(c-lo)*cw,Y=i=>28+i*rh;
+ gm={X,Y,w,rh,l};
+ let h=`<rect x="26" y="2" width="322" height="17" rx="5" fill="#c78a48"/><text x="187" y="15" font-size="12" style="fill:#2b1505">코트 방향</text>`;
+ l.forEach(([r,c],i)=>{h+=`<text x="11" y="${Y(i)+rh/2+3}" font-size="13">${r}</text>`;c.forEach((v,k)=>{const on=i==t.r&&k==t.k;h+=`<rect x="${f1(X(v)+w*.08)}" y="${Y(i)+1}" width="${f1(w*.84)}" height="${rh-4}" rx="${Math.min(4,w/4).toFixed(1)}" fill="${on?'#fff':G[z.g][1]}"/>`})});
+ if(S.sel=='3')h+=`<text x="11" y="${Y(l.length)+13}" font-size="13">I</text><rect x="26" y="${Y(l.length)+3}" width="322" height="11" rx="3" fill="#45393c"/>`;
+ const sx=X(t.c)+w/2,sy=Y(t.r)+rh/2-1;h+=`<circle cx="${f1(sx)}" cy="${sy}" r="${Math.max(12,w*.9).toFixed(1)}" fill="none" stroke="#fff" stroke-width="2.5"/>`;
+ $('sg').setAttribute('viewBox',`0 0 356 ${H}`);$('sg').innerHTML=h;
+ $('gp').textContent=`KBL 예매창과 같은 배치입니다. 예매창에 좌석번호가 보이지 않아 왼쪽부터 센 순서로 표시합니다.${S.sel=='3'?' I열은 예매창에 좌석 칸이 나뉘어 있지 않아 고를 수 없습니다.':S.sel=='4'?' A~C열 바깥쪽 끝은 2구역과 대칭으로 추정했습니다.':''}`;
+}
+const sit=(r,k)=>{const t=at();if(t.r==r&&t.k==k)return;S.at[S.sel]=[r,k];yaw=0;save();draw();V?.go()};
+const near=(r,c)=>{const l=lay()[r][1];let b=0;l.forEach((v,i)=>{if(Math.abs(v-c)<Math.abs(l[b]-c))b=i});return b};
+const step=m=>{const t=at(),l=lay();if(m=='l'||m=='r')return sit(t.r,Math.max(0,Math.min(l[t.r][1].length-1,t.k+(m=='l'?-1:1))));const r=Math.max(0,Math.min(l.length-1,t.r+(m=='u'?-1:1)));sit(r,near(r,t.c))};
+let sgd=false;
+const hit=e=>{const b=$('sg').getBoundingClientRect(),k=356/b.width,x=(e.clientX-b.left)*k,y=(e.clientY-b.top)*k,r=Math.max(0,Math.min(gm.l.length-1,Math.floor((y-28)/gm.rh)));let q=0,m=1e9;gm.l[r][1].forEach((c,i)=>{const d=Math.abs(gm.X(c)+gm.w/2-x);if(d<m){m=d;q=i}});sit(r,q)};
+$('sg').onpointerdown=e=>{sgd=true;$('sg').setPointerCapture(e.pointerId);hit(e)};$('sg').onpointermove=e=>{if(sgd)hit(e)};$('sg').onpointerup=$('sg').onpointercancel=()=>sgd=false;
+
+const pick=id=>{S.sel=id;yaw=0;zoom=false;save();draw();V?.go()};
 
 /* 일정 */
 const GM=[['2026-12-31','21:30','삼성','예매 시작 30분 만에 매진. 당일 현장 입석 1만 원, 500장 예정'],['2027-01-10','14:00','DB'],['2027-01-14','19:00','SK'],['2027-01-21','19:00','한국가스공사'],['2027-01-26','19:00','삼성'],['2027-02-08','14:00','소노'],['2027-02-13','14:00','KT'],['2027-02-17','19:00','현대모비스'],['2027-03-07','14:00','LG'],['2027-03-13','14:00','KCC'],['2027-03-22','19:00','SK'],['2027-03-24','19:00','삼성'],['2027-03-28','16:30','DB'],['2027-04-08','19:00','한국가스공사']].map(([d,t,o,n])=>({d,t,o,n,at:Date.parse(d+'T'+t+':00+09:00')}));
@@ -219,15 +270,15 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)games()});
 
 $('map').onclick=e=>{const z=e.target.closest('[data-z]');if(z)pick(z.dataset.z)};
 $('map').onkeydown=e=>{const z=e.target.closest('[data-z]');if(z&&(e.key=='Enter'||e.key==' ')){e.preventDefault();pick(z.dataset.z)}};
-$('rows').onclick=e=>{const r=e.target.dataset.r;if(r==null)return;S.row=+r;save();draw();V?.go()};
-$('atk').onclick=()=>V?.flip();$('ctr').onclick=()=>{yaw=0;draw();V?.go()};
+$('rows').onclick=e=>{const d=e.target.dataset;if(d.go){zoom=true;return draw()}if(d.m){step(d.m);$('rows').querySelector(`[data-m=${d.m}]`)?.focus();return}const r=e.target.dataset.r;if(r==null)return;S.row=+r;save();draw();V?.go()};
+$('atk').onclick=()=>{if(zoom&&lay()){zoom=false;draw()}else V?.flip()};$('ctr').onclick=()=>{yaw=0;draw();V?.go()};
 const cv=$('cv'),turn=d=>{yaw=Math.max(-1.25,Math.min(1.25,yaw+d));$('ctr').hidden=Math.abs(yaw)<.05;cone();V?.now()};
 let dx=null;
 cv.onpointerdown=e=>{dx=e.clientX;cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(dx==null)return;turn((dx-e.clientX)/cv.clientWidth*1.3);dx=e.clientX};cv.onpointerup=cv.onpointercancel=()=>dx=null;
 cv.onkeydown=e=>{if(e.key=='ArrowLeft'||e.key=='ArrowRight'){e.preventDefault();turn(e.key=='ArrowLeft'?-.12:.12)}};
 if(!by(S.sel))S.sel='19';
 drawMap();draw();games();
-globalThis.seatApp={eye,yaw:()=>yaw,SEC,off,calm,ready:v=>{V=v},cv,msg:$('msg')};
+globalThis.seatApp={LAY,eye,yaw:()=>yaw,SEC,off,calm,ready:v=>{V=v},cv,msg:$('msg')};
 }
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -278,12 +329,14 @@ const seats=[],step=std('#4a3d40',.95),D2=8.5/13,H2=4.4/13,D1=6/9,H1=2.6/9;
 /* 1층 */
 {const row=(f,n,cheer)=>{for(let i=0;i<10;i++){const o=3.5+i*D1,h=.7+i*H1;f(o,h,i);}};
  for(const s of [-1,1]){
-  row((o,h,i)=>{const z=s*(7.5+o);bx(25.6,h,D1,step,0,h/2,z+s*.1);for(let x=-12.4;x<=12.4;x+=.56){if(Math.abs(Math.abs(x)-4.4)<.5)continue;seats.push([x,h,z,s>0?Math.PI:0,x>4?1:0])}});
+  row((o,h,i)=>{if(i>8)return;const z=s*(7.5+o),L=[18.9,18.9,17.8,16.7,15.2,12.1,12.1,9.9,6.9][i],put=x=>seats.push([x,h,z,s>0?Math.PI:0,x>4?1:0]);bx(2*L,h,D1,step,0,h/2,z+s*.1);
+   if(i==8){for(let x=-6.6;x<6.7;x+=.5)put(x);return}
+   for(const k of ['2','3','4'])for(const [r,c] of A.LAY[k])if(r.charCodeAt(0)-65==i)c.forEach(v=>put(-v*.375));if(!i)for(const k of ['S2','S3','S4'])A.LAY[k][0][1].forEach(v=>{put(-v*.375-.2);put(-v*.375+.2)})});
   row((o,h,i)=>{const x=s*(14+o);bx(D1,h,13,step,x+s*.1,h/2,0);for(let z=-6.1;z<=6.1;z+=.56)seats.push([x,h,z,s>0?-Math.PI/2:Math.PI/2,s>0?2:0])});
-  const tm=std('#e9e2e2',.5),tb=std('#7d0c1e',.6);for(const x of [-8.5,0,8.5]){bx(7.6,.05,.42,tm,x,1.42,s*10.45);bx(7.6,.62,.04,tb,x,1.1,s*10.28)}
+  const tm=std('#e9e2e2',.5),tb=std('#7d0c1e',.6);for(const k of ['S2','S3','S4'])for(const v of A.LAY[k][0][1]){const x=-v*.375;bx(.7,.05,.42,tm,x,1.42,s*10.45);bx(.7,.62,.04,tb,x,1.1,s*10.28)}
  }
  const ch=std('#26282d',.6);const chair=(x,z,r)=>{const g=new T.Group();g.position.set(x,0,z);g.rotation.y=r;sc.add(g);bx(.46,.06,.46,ch,0,.45,0,g);bx(.46,.5,.05,ch,0,.75,-.22,g);bx(.4,.42,.36,ch,0,.22,0,g)};
- for(let x=-12;x<=12;x+=.62){if(Math.abs(x)>.4)seats.push([x,-.02,-9.2,0,x>0?1:0,1]),chair(x,-9.2,0)}
+ for(const k of ['R1','R2'])A.LAY[k].forEach(([,c],i)=>c.forEach(v=>{const x=-v*.375,z=-9.05-i*.72;seats.push([x,-.02,z,0,x>0?1:0,1]);chair(x,z,0)}));
  for(let x=3;x<=11.500;x+=.7){chair(x,9.1,Math.PI);chair(-x-1,9.1,Math.PI);if(x<9){seats.push([x,-.02,9.1,Math.PI,2,1]);seats.push([-x-1,-.02,9.1,Math.PI,3,1])}}
  bx(5,.75,.6,std('#a81029',.5),-1.4,.38,8.9)}
 
