@@ -43,7 +43,9 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}[hidden]{display:n
 #rows button:disabled{cursor:default}#rows button:disabled[aria-pressed=false]{opacity:.35}
 #rows .go{background:#fff;color:#1a0c10}#rows .ar{color:#fff;font-size:19px}
 #grid{margin:0 16px 8px;background:var(--pan);border-radius:16px;padding:10px 8px;display:grid;gap:8px}
-#sg{display:block;width:100%;height:auto;touch-action:pan-y;cursor:pointer}#sg text{fill:#c9b3b7;font-weight:600;text-anchor:middle;pointer-events:none}
+#grid .ct{background:#c78a48;color:#2b1505;font-weight:600;font-size:13px;text-align:center;border-radius:6px;margin-left:22px}
+#sw{display:flex}#rl{flex:none;width:22px}#sc{flex:1;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:#6d4b52 transparent}
+#sg{display:block;margin:auto;cursor:pointer}#grid text{font-weight:700;text-anchor:middle;pointer-events:none;fill:#fff}#rl text{fill:#c9b3b7}
 #grid p{font-size:13px;line-height:1.45;color:var(--soft);padding:0 6px}
 #atk{min-height:46px;border:0;border-radius:12px;background:var(--pan);padding:0 14px;font-weight:600;font-size:15px}
 #map{display:block;width:min(100% - 20px,max(300px,63svh - 78px),600px);margin:0 auto 6px;touch-action:manipulation;overflow:visible}
@@ -65,7 +67,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}[hidden]{display:n
 </div>
 <div>
 <svg id="map" viewBox="0 0 400 400" role="group" aria-label="구역 배치도"></svg>
-<div id="grid" hidden><svg id="sg" role="img" aria-label="구역 안 좌석 배치. 화살표 버튼으로도 자리를 옮길 수 있습니다."></svg><p id="gp"></p></div>
+<div id="grid" hidden><div class="ct">코트 방향</div><div id="sw"><svg id="rl" aria-hidden="true"></svg><div id="sc"><svg id="sg" role="img" aria-label="구역 안 좌석 배치. 화살표 버튼으로도 자리를 옮길 수 있습니다."></svg></div></div><p id="gp"></p></div>
 </div>
 </section>
 
@@ -228,25 +230,22 @@ function draw(){
  $('ctr').hidden=Math.abs(yaw)<.05;cone();
 }
 /* 구역 안 좌석 */
-let gm;
+let gm,gz='';
 function drawGrid(){
- const l=lay(),z=by(S.sel),tb=z.g=='tb',all=l.flatMap(r=>r[1]),lo=Math.min(...all),hi=Math.max(...all),wd=tb?1.7:z.g=='fl'?1.5:1,cw=Math.min(tb?18:20,322/(hi-lo+wd)),rh=l.length>10?20:l.length>3?27:46,x0=26+(322-cw*(hi-lo+wd))/2,H=30+l.length*rh+(S.sel=='3'?20:0),t=at(),w=cw*wd,X=c=>x0+(c-lo)*cw,Y=i=>28+i*rh;
- gm={X,Y,w,rh,l};
- let h=`<rect x="26" y="2" width="322" height="17" rx="5" fill="#c78a48"/><text x="187" y="15" font-size="12" style="fill:#2b1505">코트 방향</text>`;
- l.forEach(([r,c],i)=>{h+=`<text x="11" y="${Y(i)+rh/2+3}" font-size="13">${r}</text>`;c.forEach((v,k)=>{const on=i==t.r&&k==t.k;h+=`<rect x="${f1(X(v)+w*.08)}" y="${Y(i)+1}" width="${f1(w*.84)}" height="${rh-4}" rx="${Math.min(4,w/4).toFixed(1)}" fill="${on?'#fff':G[z.g][1]}"/>`})});
- if(S.sel=='3')h+=`<text x="11" y="${Y(l.length)+13}" font-size="13">I</text><rect x="26" y="${Y(l.length)+3}" width="322" height="11" rx="3" fill="#45393c"/>`;
- const sx=X(t.c)+w/2,sy=Y(t.r)+rh/2-1;h+=`<circle cx="${f1(sx)}" cy="${sy}" r="${Math.max(12,w*.9).toFixed(1)}" fill="none" stroke="#fff" stroke-width="2.5"/>`;
- $('sg').setAttribute('viewBox',`0 0 356 ${H}`);$('sg').innerHTML=h;
- $('gp').textContent=`KBL 예매창과 같은 배치입니다. 예매창에 좌석번호가 보이지 않아 왼쪽부터 센 순서로 표시합니다.${S.sel=='3'?' I열은 예매창에 좌석 칸이 나뉘어 있지 않아 고를 수 없습니다.':S.sel=='4'?' A~C열 바깥쪽 끝은 2구역과 대칭으로 추정했습니다.':''}`;
+ const l=lay(),z=by(S.sel),tb=z.g=='tb',all=l.flatMap(r=>r[1]),lo=Math.min(...all),hi=Math.max(...all),wd=tb||z.g=='fl'?2:1,cw=wd==2?13:24,rh=l.length>10?21:l.length>3?27:40,w=cw*wd,W=Math.ceil((hi-lo+wd)*cw)+8,H=8+l.length*rh+(S.sel=='3'?18:0),t=at(),X=c=>4+(c-lo)*cw,Y=i=>4+i*rh;
+ gm={X,Y,w,rh,l};let h='',n='';
+ l.forEach(([r,c],i)=>{n+=`<text x="10" y="${Y(i)+rh/2+5}" font-size="14">${r}</text>`;c.forEach((v,k)=>{const on=i==t.r&&k==t.k,x=X(v)+w/2;h+=`<rect x="${f1(x-w/2+1)}" y="${Y(i)+1}" width="${w-2}" height="${rh-2}" rx="4" fill="${on?'#fff':G[z.g][1]}" ${on?'stroke="#ffd2da" stroke-width="3"':''}/><text x="${f1(x)}" y="${Y(i)+rh/2+4.5}" font-size="13" ${on?'style="fill:#1a0c10"':''}>${k+1}</text>`})});
+ if(S.sel=='3'){n+=`<text x="10" y="${Y(l.length)+13}" font-size="14">I</text>`;h+=`<rect x="4" y="${Y(l.length)+3}" width="${W-8}" height="11" rx="3" fill="#45393c"/>`}
+ for(const [i,b,ww] of [['rl',n,22],['sg',h,W]]){const e=$(i);e.setAttribute('width',ww);e.setAttribute('height',H);e.innerHTML=b}
+ const q=$('sc'),x=X(t.c)+w/2;if(gz!=S.sel){gz=S.sel;q.scrollLeft=x-q.clientWidth/2}else if(x<q.scrollLeft+w||x>q.scrollLeft+q.clientWidth-w)q.scrollTo({left:x-q.clientWidth/2,behavior:calm()?'auto':'smooth'});
+ $('gp').textContent=`옆으로 밀면 나머지 자리가 나옵니다. 좌석 위 숫자는 왼쪽부터 센 순서이며, 실제 티켓의 좌석번호와 다를 수 있습니다. 좌석 배치는 KBL 예매창과 같습니다.${S.sel=='3'?' I열은 예매창에 좌석 칸이 나뉘어 있지 않아 고를 수 없습니다.':S.sel=='4'?' A~C열 바깥쪽 끝은 2구역과 대칭으로 추정했습니다.':''}`;
 }
 const sit=(r,k)=>{const t=at();if(t.r==r&&t.k==k)return;S.at[S.sel]=[r,k];yaw=0;save();draw();V?.go()};
 const near=(r,c)=>{const l=lay()[r][1];let b=0;l.forEach((v,i)=>{if(Math.abs(v-c)<Math.abs(l[b]-c))b=i});return b};
 const step=m=>{const t=at(),l=lay();if(m=='l'||m=='r')return sit(t.r,Math.max(0,Math.min(l[t.r][1].length-1,t.k+(m=='l'?-1:1))));const r=Math.max(0,Math.min(l.length-1,t.r+(m=='u'?-1:1)));sit(r,near(r,t.c))};
-let sgd=false;
-const hit=e=>{const b=$('sg').getBoundingClientRect(),k=356/b.width,x=(e.clientX-b.left)*k,y=(e.clientY-b.top)*k,r=Math.max(0,Math.min(gm.l.length-1,Math.floor((y-28)/gm.rh)));let q=0,m=1e9;gm.l[r][1].forEach((c,i)=>{const d=Math.abs(gm.X(c)+gm.w/2-x);if(d<m){m=d;q=i}});sit(r,q)};
-$('sg').onpointerdown=e=>{sgd=true;$('sg').setPointerCapture(e.pointerId);hit(e)};$('sg').onpointermove=e=>{if(sgd)hit(e)};$('sg').onpointerup=$('sg').onpointercancel=()=>sgd=false;
+$('sg').onclick=e=>{const b=$('sg').getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top,r=Math.max(0,Math.min(gm.l.length-1,Math.floor((y-4)/gm.rh)));let q=0,m=1e9;gm.l[r][1].forEach((c,i)=>{const d=Math.abs(gm.X(c)+gm.w/2-x);if(d<m){m=d;q=i}});sit(r,q)};
 
-const pick=id=>{S.sel=id;yaw=0;zoom=false;save();draw();V?.go()};
+const pick=id=>{S.sel=id;yaw=0;zoom=false;gz='';save();draw();V?.go()};
 
 /* 일정 */
 const GM=[['2026-12-31','21:30','삼성','예매 시작 30분 만에 매진. 당일 현장 입석 1만 원, 500장 예정'],['2027-01-10','14:00','DB'],['2027-01-14','19:00','SK'],['2027-01-21','19:00','한국가스공사'],['2027-01-26','19:00','삼성'],['2027-02-08','14:00','소노'],['2027-02-13','14:00','KT'],['2027-02-17','19:00','현대모비스'],['2027-03-07','14:00','LG'],['2027-03-13','14:00','KCC'],['2027-03-22','19:00','SK'],['2027-03-24','19:00','삼성'],['2027-03-28','16:30','DB'],['2027-04-08','19:00','한국가스공사']].map(([d,t,o,n])=>({d,t,o,n,at:Date.parse(d+'T'+t+':00+09:00')}));
@@ -270,7 +269,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)games()});
 
 $('map').onclick=e=>{const z=e.target.closest('[data-z]');if(z)pick(z.dataset.z)};
 $('map').onkeydown=e=>{const z=e.target.closest('[data-z]');if(z&&(e.key=='Enter'||e.key==' ')){e.preventDefault();pick(z.dataset.z)}};
-$('rows').onclick=e=>{const d=e.target.dataset;if(d.go){zoom=true;return draw()}if(d.m){step(d.m);$('rows').querySelector(`[data-m=${d.m}]`)?.focus();return}const r=e.target.dataset.r;if(r==null)return;S.row=+r;save();draw();V?.go()};
+$('rows').onclick=e=>{const d=e.target.dataset;if(d.go){zoom=true;gz='';return draw()}if(d.m){step(d.m);$('rows').querySelector(`[data-m=${d.m}]`)?.focus();return}const r=e.target.dataset.r;if(r==null)return;S.row=+r;save();draw();V?.go()};
 $('atk').onclick=()=>{if(zoom&&lay()){zoom=false;draw()}else V?.flip()};$('ctr').onclick=()=>{yaw=0;draw();V?.go()};
 const cv=$('cv'),turn=d=>{yaw=Math.max(-1.25,Math.min(1.25,yaw+d));$('ctr').hidden=Math.abs(yaw)<.05;cone();V?.now()};
 let dx=null;
