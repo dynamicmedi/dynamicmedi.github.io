@@ -116,7 +116,7 @@ details{border-top:1px solid var(--line);padding-top:6px}summary{min-height:44px
 <div class="nt soft">
 <p>예매 시작일은 예상이며, 멤버십 선예매는 더 빠를 수 있습니다. 일정은 2026년 12월 30일 <a href="https://www.kbl.or.kr/match/schedule" target="_blank" rel="noopener">KBL 공식 일정</a> 기준이고 플레이오프는 없습니다.</p>
 <p>온라인 예매는 경기 2시간 전까지 취소할 수 있습니다. 수수료는 10%이고 예매 당일 취소는 없습니다. 입장은 경기 1시간 30분 전부터입니다.</p>
-<p>가격과 구역은 구단 26-27 시즌 안내를, 좌석 배치는 KBL 예매창, 자리어때 좌석도, 경기장에 걸린 예전 좌석표를 참고했습니다. 예매 수수료는 별도입니다. 시야는 2026년 12월 31일 경기장 사진과 도면으로 치수를 잰 모의 화면이라 실제와 다를 수 있습니다. 구단이나 KBL의 공식 앱이 아닙니다.</p>
+<p>가격과 구역은 구단 26-27 시즌 안내를, 좌석 배치는 KBL 예매창, 자리어때 좌석도, 경기장에 걸린 예전 좌석표를 참고했습니다. 예매 수수료는 별도입니다. 시야는 2026년 12월 31일 경기장 사진·영상과 도면으로 치수를 잰 모의 화면이라 실제와 다를 수 있습니다. 구단이나 KBL의 공식 앱이 아닙니다.</p>
 </div>
 </div></section>
 </main>
@@ -357,17 +357,20 @@ const seats=[],step=std('#4a3d40',.95),D2=8.5/13,H2=.373,M=A.M,D1=.76,H1=.336;
  for(let i=0;i<14;i++)for(let k=0;k<N;k++){const a=k/N*Math.PI*2,b=(k+1)/N*Math.PI*2,o=12.1+i*D2,h=4.65+i*H2;q(e(o,h,a),e(o,h,b),e(o+D2,h,b),e(o+D2,h,a));if(i)q(e(o,h-H2,a),e(o,h-H2,b),e(o,h,b),e(o,h,a))}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.computeVertexNormals();step.side=T.DoubleSide;mesh(g,step);
  const wall=(o,y0,y1,m)=>{const w=[];for(let k=0;k<N;k++){const a=k/N*Math.PI*2,b=(k+1)/N*Math.PI*2;w.push(...e(o,y0,a),...e(o,y0,b),...e(o,y1,b),...e(o,y0,a),...e(o,y1,b),...e(o,y1,a))}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(w,3));g.computeVertexNormals();m.side=T.DoubleSide;return mesh(g,m)};
- wall(11.75,0,4.65,std('#cfcdce',.9));wall(22,9.3,18,std('#3a2226',1));
+ wall(11.75,0,4.65,std('#cfcdce',.9));wall(22,9.3,18.4,std('#77716d',1));
  /* 휜 판: 각도 a~b, 앞뒤 거리 o, 높이 y0~y1 */
  const arc=(o,y0,y1,a,b,m,o2=o)=>{const n=Math.max(1,Math.ceil((b-a)/3)),P=[],U=[],r=Math.PI/180;for(let k=0;k<n;k++){const u=k/n,w=(k+1)/n,A0=(a+(b-a)*u)*r,B0=(a+(b-a)*w)*r;P.push(...e(o,y0,A0),...e(o,y0,B0),...e(o2,y1,B0),...e(o,y0,A0),...e(o2,y1,B0),...e(o2,y1,A0));U.push(u,0,w,0,w,1,u,0,w,1,u,1)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.computeVertexNormals();m.side=T.DoubleSide;return mesh(g,m)};
  const paint=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return new T.MeshBasicMaterial({map:t,transparent:true})};
  const glow=c=>new T.MeshBasicMaterial({color:new T.Color(c).convertSRGBToLinear()}),ad=['#8f1f2c','#b9c3c6','#c9323f','#4f7d73','#d8dadd','#5b2630','#35508a'].map(glow);
  for(let k=0;k<60;k++)arc(11.7,4.35,5.22,k*6+.2,k*6+5.8,ad[(k*3)%7]);
  const label=(o,y,h,ang,txt,bg,round)=>{const kk=(o-12.5)/D2,R0=Math.hypot(M.a2(kk)*Math.sin(ang*Math.PI/180),M.b2(kk)*Math.cos(ang*Math.PI/180)),d=h/R0*90/Math.PI;arc(o,y-h/2,y+h/2,ang-d,ang+d,paint(128,128,g=>{g.fillStyle=bg;g.beginPath();g.arc(64,64,62,0,7);g.fill();g.fillStyle='#fff';g.font='800 76px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,64,69)}))};
- for(const [n,a] of [['2',236.8],['4',303.2],['5',333]])label(11.65,3.95,1.2,a,n,'#a3182b');
- for(const [n,a,b] of A.SEC)label(21.85,11.4,1.7,(M.sec(n,13)[0]+M.sec(n,13)[1])/2,''+n,'#a3182b');
+ for(const [n,a] of [['1',207],['2',236.8],['4',303.2],['5',333]])label(11.65,3.95,1.2,a,n,'#a3182b');
+ for(const [n,a,b] of A.SEC)label(21.4,11.2,1.6,(M.sec(n,13)[0]+M.sec(n,13)[1])/2,''+n,'#a3182b');
+ {const mu=['#5e2a20','#353335','#5a5653','#3f2628','#633322','#4a4744'].map(c=>std(c,1));for(let k=0;k<30;k++){const a=k*12;if(a+12>255&&a<285)continue;arc(21.9,10.2,13.2,a,a+11.7,mu[(k*5)%6])}
+  const du=std('#8d8a86',.6,.15),P=[];for(let k=0;k<72;k++)P.push(new T.Vector3(...e(20.6,14.9,k/72*Math.PI*2)));mesh(new T.TubeGeometry(new T.CatmullRomCurve3(P,true),160,.75,9,true),du);
+  for(let k=0;k<20;k++){const t=(k+.5)/20*Math.PI*2,q=e(21.3,12.4,t);const c=mesh(new T.CylinderGeometry(.42,.42,5.6,10),du,...q)}}
  /* 모서리 점수판: 숫자는 예시 */
- arc(11.6,3.35,5.07,316.7,329.5,paint(512,190,(g,w,h)=>{g.fillStyle='#0b0b0d';g.fillRect(0,0,w,h);g.textAlign='center';g.font='700 40px sans-serif';g.fillStyle='#ff5a4d';g.fillText('AWAY',100,58);g.fillText('HOME',412,58);g.fillText('10:00',256,58);g.fillStyle='#ffd84a';g.font='800 84px sans-serif';g.fillText('00',100,150);g.fillText('00',412,150);g.fillStyle='#fff';g.font='700 56px sans-serif';g.fillText('1',256,142)}));
+ {const sb=paint(512,190,(g,w,h)=>{g.fillStyle='#0b0b0d';g.fillRect(0,0,w,h);g.textAlign='center';g.font='700 40px sans-serif';g.fillStyle='#ff5a4d';g.fillText('AWAY',100,58);g.fillText('HOME',412,58);g.fillText('10:00',256,58);g.fillStyle='#ffd84a';g.font='800 84px sans-serif';g.fillText('00',100,150);g.fillText('00',412,150);g.fillStyle='#fff';g.font='700 56px sans-serif';g.fillText('1',256,142)});for(const [a,b] of [[316.7,329.5],[210.5,223.3],[30.5,43.3]])arc(11.6,3.35,5.07,a,b,sb)}
  /* 부스터석 앞 테이블 */
  {const bt=std('#a3182b',.55),wt=std('#d9d4d2',.6);for(const n of [13,14,17,18]){const [a,b]=M.sec(n,0);for(let k=0;k<4;k++){const u=a+2.5+k*(b-a-4)/4,w=u+(b-a-4)/4-.7;arc(12,4.65,5.4,u,w,bt);arc(12,5.4,5.41,u,w,wt,12.4)}}}
  /* 12구역 앞쪽과 23구역 기자석, 위쪽 중계실, 양옆 전광판 */
@@ -378,9 +381,10 @@ const seats=[],step=std('#4a3d40',.95),D2=8.5/13,H2=.373,M=A.M,D1=.76,H1=.336;
   arc(11.85,5.2,6.1,234,251,gl);arc(11.85,5.2,6.1,257,283,gl);
   const B=17.6;arc(B,7.3,9.7,256,284,std('#120e10',1));arc(B-.1,9.9,11.2,255.3,284.7,std('#2a2226',.8));arc(B-.12,10.2,10.9,260,280,rd);arc(B,11.2,12,255.3,284.7,wh);arc(B,12,13.4,255.3,284.7,std('#2b3238',.25,.4));arc(B,13.4,18.5,255.3,284.7,std('#8b2130',.9));
   for(const a of [255.3,284.7]){const t=a*Math.PI/180,g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([...e(B,7,t),...e(22,7,t),...e(22,18.5,t),...e(B,7,t),...e(22,18.5,t),...e(B,18.5,t)],3));g.computeVertexNormals();wh.side=T.DoubleSide;mesh(g,wh)}
-  for(const a of [241.5,291])arc(20.6,10.35,13.9,a,a+7.5,paint(256,150,(g,w,h)=>{const q=g.createLinearGradient(0,0,w,h);q.addColorStop(0,'#ff2f6b');q.addColorStop(1,'#a3123f');g.fillStyle=q;g.fillRect(0,0,w,h);g.fillStyle='#fff';g.font='800 40px sans-serif';g.textAlign='center';g.fillText('ANYANG',w/2,h/2+14)}))}
- /* 천장에 걸린 붉은 현수막 */
- {const bn=std('#b3202f',.8),bn2=std('#8d1623',.8);for(const q of [-1,1])for(let k=0;k<11;k++)bx(.04,3.4,1.12,k%2?bn:bn2,q*20,11.8,-6.2+k*1.24)}
+  for(const a of [241.5,291,61.5])arc(20.6,10.35,13.9,a,a+7.5,paint(256,150,(g,w,h)=>{const q=g.createLinearGradient(0,0,w,h);q.addColorStop(0,'#ff2f6b');q.addColorStop(1,'#a3123f');g.fillStyle=q;g.fillRect(0,0,w,h);g.fillStyle='#fff';g.font='800 40px sans-serif';g.textAlign='center';g.fillText('ANYANG',w/2,h/2+14)}))}
+ /* 선수 현수막(양 끝), 우승기, 북쪽 큰 현수막: 글자와 사진은 넣지 않음 */
+ {const bn=std('#b3202f',.8),bn2=std('#96192a',.8),wf=std('#dcd8d6',.85);for(const q of [-1,1]){for(let k=0;k<12;k++)bx(.04,4,1.4,k%2?bn:bn2,q*26,11.95,-9.15+k*1.52);for(let k=0;k<5;k++)bx(.04,3,[1.2,1.9,1.9,1.9,1.1][k],wf,q*24.5,14.9,-6.5+k*2.3)}
+  bx(13,3.2,.05,std('#8f1c2c',.8),1,14.3,-25.4);bx(8,.9,.06,std('#dcd8d6',.8),2,14.3,-25.36)}
  const rail=h=>{const p=[];for(let k=0;k<N;k++)p.push(new T.Vector3(...e(11.8,h,k/N*Math.PI*2)));return new T.TubeGeometry(new T.CatmullRomCurve3(p,true),240,.022,5,true)},rm=std('#b9b2b3',.35,.7);
  mesh(rail(5.45),rm);mesh(rail(5.2),rm);
  for(const [n,a,b] of A.SEC)A.LAY[n].forEach(([,c,,[w,E]],i)=>{if(n==12&&i<4)return;const o=12.5+i*D2,h=4.65+i*H2;c.forEach(v=>{const t=M.at(n,i,(E-v+.5)/w);seats.push([...e(o,h,t),Math.atan2(-Math.cos(t)*M.a2(i),-Math.sin(t)*M.b2(i)),n==15||n==16?2:n==14||n==17?1:0])})});
@@ -396,7 +400,7 @@ const seats=[],step=std('#4a3d40',.95),D2=8.5/13,H2=.373,M=A.M,D1=.76,H1=.336;
   /* 3·7구역 가운데 출입구: 흰 덮개와 옆 붉은 계단 */
   {const wt=std('#e4e1e0',.85),bk=std('#0c0a0b',1),rc=std('#a3182b',.9);const Y=[2.05,2.95],Zs=[13.85,17.1];bx(2.2,2,2.8,bk,0,1,s*15.6);wt.side=T.DoubleSide;const quad=(...p)=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([...p[0],...p[1],...p[2],...p[0],...p[2],...p[3]],3));g.computeVertexNormals();return mesh(g,wt)};quad([-1.25,Y[0],s*Zs[0]],[1.25,Y[0],s*Zs[0]],[1.25,Y[1],s*Zs[1]],[-1.25,Y[1],s*Zs[1]]);for(const q of [-1,1]){quad([q*1.22,0,s*Zs[0]],[q*1.22,0,s*Zs[1]],[q*1.22,Y[1],s*Zs[1]],[q*1.22,Y[0],s*Zs[0]]);for(let i=0;i<5;i++)bx(1,.03,D1,rc,q*1.8,M.s1h(i)+.02,s*(M.s1z(i)+.1))}}
   /* 5구역 가운데 붉은 계단 */
-  if(s>0){const rc=std('#b51a2d',.9);for(let i=0;i<13;i++)bx(.905,.03,1.4,rc,M.ex(i)+.1,M.eh(i)+.02,0)}const ta=std('#6d5c58',.6);if(s<0)for(let i=0;i<11;i+=2)for(const [a,b] of [[-14,-6],[-5,5],[6,14]]){const h=M.eh(i+1),z=(a+b)*M.ez/2,w=(b-a)*M.ez,x=-M.ex(i+.45);bx(.42,.04,w,ta,x,h+.7,z);bx(.03,.5,w,tb,x+.18,h+.43,z)}for(const k of s>0?['G6','G7','G8']:['S2','S3','S4'])for(const v of A.LAY[k][0][1]){const x=s*M.px(v);bx(.88,.05,.45,tm,x,1.5,s*13.8);bx(.7,.62,.04,[tb,tb,tw,tg][Math.abs(Math.round(v))%4],x,1.18,s*13.6)}
+  if(s>0){const rc=std('#b51a2d',.9);for(let i=0;i<13;i++)bx(.905,.03,1.4,rc,M.ex(i)+.1,M.eh(i)+.02,0)}const ta=std('#bdb8b6',.7),wr=std('#dedbd9',.6);for(const q of [-1,1]){const n=12,L=Math.hypot(n*.905,n*.25),an=Math.atan2(n*.25,n*.905)*s;for(const y of [.55,1.05]){const r=bx(L,.06,.06,wr,s*(M.ex(6)),M.eh(6)+y,q*7.6);r.rotation.z=an}for(let i=0;i<13;i+=2)bx(.06,1.05,.06,wr,s*M.ex(i),M.eh(i)+.52,q*7.6)}if(s<0)bx(1.6,.03,8,std('#a3182b',.9),-18.8,.02,-.5);if(s<0)for(let i=0;i<11;i+=2)for(const [a,b] of [[-14,-6],[-5,5],[6,14]]){const h=M.eh(i+1),z=(a+b)*M.ez/2,w=(b-a)*M.ez,x=-M.ex(i+.45);bx(.42,.04,w,ta,x,h+.7,z);bx(.03,.5,w,wr,x+.18,h+.43,z)}for(const k of s>0?['G6','G7','G8']:['S2','S3','S4'])for(const v of A.LAY[k][0][1]){const x=s*M.px(v);bx(.88,.05,.45,tm,x,1.5,s*13.8);bx(.7,.62,.04,[tb,tb,tw,tg][Math.abs(Math.round(v))%4],x,1.18,s*13.6)}
  }
  const ch=std('#26282d',.6);const chair=(x,z,r,y=0)=>{const g=new T.Group();g.position.set(x,y,z);g.rotation.y=r;sc.add(g);bx(.46,.06,.46,ch,0,.45,0,g);bx(.46,.5,.05,ch,0,.75,-.22,g);bx(.4,.42,.36,ch,0,.22,0,g)};
  for(const k of ['R1','R2'])A.LAY[k].forEach(([,c],i)=>c.forEach(v=>{const x=-M.rx(v),z=M.rz(i);seats.push([x,-.02+i*.14,z,0,x>0?1:0,1]);chair(x,z,0,i*.14)}));
@@ -425,9 +429,9 @@ const place=(c)=>{base.forEach((p,i)=>{const d=Math.hypot(p.x-c[0],p.z-c[2]),nea
 for(const im of [iB,iH,iA,iL])im.frustumCulled=false;
 
 /* 천장 */
-{const r=mesh(new T.PlaneGeometry(90,70),std('#150c0e',1),0,18.5,0);r.rotation.x=Math.PI/2;const b=std('#3b2c30',.8,.3),lm=new T.MeshBasicMaterial({color:'#fffaf0'});
- for(let x=-30;x<=30;x+=7.5){bx(.28,.28,60,b,x,16.4,0);bx(.2,.2,60,b,x,17.6,0);for(let z=-28;z<28;z+=3.5){const o=bx(.1,1.7,.1,b,x,17,z+1);o.rotation.x=z/3.5%2?.8:-.8}}
- for(const z of [-13,-6.5,6.5,13]){bx(60,.2,.2,b,0,16.3,z);for(let x=-15;x<=15;x+=5)bx(1.5,.1,.55,lm,x,16.05,z)}}
+{const r=mesh(new T.PlaneGeometry(90,70),std('#2b2725',1),0,19.6,0);r.rotation.x=Math.PI/2;const b=std('#a39f99',.75,.15),lm=new T.MeshBasicMaterial({color:'#fffaf0'});
+ for(let x=-37.5;x<=37.5;x+=7.5){bx(.22,.22,60,b,x,17.1,0);bx(.18,.18,60,b,x,18.6,0);for(let z=-28;z<28;z+=3.5){const o=bx(.1,1.95,.1,b,x,17.85,z+1);o.rotation.x=z/3.5%2?.8:-.8}}
+ for(const z of [-13,-6.5,6.5,13]){bx(80,.16,.16,b,0,17,z);for(let x=-15;x<=15;x+=5)bx(1.5,.1,.55,lm,x,16.7,z)}}
 
 /* 골대 */
 for(const s of [-1,1]){const g=new T.Group();g.scale.x=1;g.rotation.y=s>0?0:Math.PI;sc.add(g);const pad=std('#a81029',.55),st=std('#2b2527',.45,.5);
