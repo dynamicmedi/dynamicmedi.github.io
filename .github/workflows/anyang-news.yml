@@ -1,0 +1,33 @@
+# 정관장 아레나 앱의 뉴스 목록을 한 시간마다 갱신해 anyang-news 브랜치의 news.json 에 저장
+name: 정관장 뉴스 갱신
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/anyang_news.py', '.github/workflows/anyang-news.yml']
+permissions:
+  contents: write
+concurrency:
+  group: anyang-news
+jobs:
+  news:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: 뉴스 모으기
+        run: |
+          git fetch -q --depth 1 origin anyang-news && git show FETCH_HEAD:news.json > /tmp/prev.json || true
+          mkdir /tmp/out
+          python3 .github/anyang_news.py /tmp/prev.json /tmp/out/news.json
+      - name: 저장
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd /tmp/out
+          git init -q -b anyang-news
+          git add news.json
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm '뉴스 갱신'
+          git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" anyang-news
