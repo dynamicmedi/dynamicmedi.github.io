@@ -107,7 +107,7 @@ details{border-top:1px solid var(--line);padding-top:6px}summary{min-height:44px
 .nt{display:grid;gap:8px}.nt a{color:#ff8395}
 </style>
 <section id="games"><div class="in">
-<h2>남은 홈경기</h2>
+<h2>남은 홈경기 <small id="gn" style="font-size:.7em;font-weight:600;opacity:.75"></small></h2>
 <div id="nx"></div>
 <div id="gl"></div>
 <details><summary>예매 시작일 기준 바꾸기</summary>
@@ -293,16 +293,19 @@ const utc=ms=>new Date(ms).toISOString().replace(/[-:]|\.\d+/g,'');
 const cal=g=>{const o=opn(g);return`https://calendar.google.com/calendar/render?action=TEMPLATE&amp;text=${encodeURIComponent('안양 정관장 '+g.o+'전 예매 시작(예상)')}&amp;dates=${utc(o)}/${utc(o+18e5)}&amp;details=${encodeURIComponent('경기: '+md(g.at)+' '+g.t+'\n예매: https://www.kbl.or.kr/ticket/regular')}`};
 const bd=g=>`<div class="bd" style="background:${TM[g.o][1]}">${TM[g.o][0]}</div>`;
 function games(){
- const now=Date.now(),l=GM.filter(g=>g.at+72e5>now),nb=l.find(g=>!g.n&&opn(g)>now);
+ const now=Date.now(),l=GM.filter(g=>g.at+9e6>now),nb=l.find(g=>!g.n&&opn(g)>now);
  $('nx').innerHTML=nb?`${bd(nb)}<p>다음 예매 시작 예상, ${left(opn(nb))}</p><b>${md(opn(nb))} ${hm(S.ot)}</b><p>${nb.o}전 ${md(nb.at)} ${hm(nb.t)}</p><div class="go"><a href="https://www.kbl.or.kr/ticket/regular" target="_blank" rel="noopener">KBL 예매 열기</a><a href="${cal(nb)}" target="_blank" rel="noopener">캘린더에 넣기</a></div>`:'<p style="grid-column:1/-1">예매를 기다리는 홈경기가 없습니다.</p>';
+ $('gn').textContent=l.length?l.length+'경기':'';
  const ms=[...new Set(l.map(g=>g.d.slice(0,7)))];
  $('gl').innerHTML=ms.map(m=>`<div><p class="mo">${+m.slice(5)}월</p>${l.filter(g=>g.d.startsWith(m)).map(g=>{const o=opn(g),w=[0,6].includes(kst(g.at).getUTCDay());
-  return`<div class="g"><div class="d${w?' we':''}">${+g.d.slice(8)}<small>${dw(g.at)} ${g.t}</small></div>${bd(g)}<div><div class="t">${g.o}전</div><div class="soft">${g.n||(o>now?`예매 ${md(o)} ${hm(S.ot)} 예상`:'예매가 열렸을 시기입니다')}</div></div>${!g.n&&o>now?`<a href="${cal(g)}" target="_blank" rel="noopener" aria-label="${g.o}전 예매일을 구글 캘린더에 넣기">알림</a>`:'<span></span>'}</div>`}).join('')}</div>`).join('')||'<p>남은 정규시즌 홈경기가 없습니다.</p>';
+  return`<div class="g"><div class="d${w?' we':''}">${+g.d.slice(8)}<small>${dw(g.at)} ${g.t}</small></div>${bd(g)}<div><div class="t">${g.o}전</div><div class="soft">${now>=g.at?'경기 중입니다':g.n||(o>now?`예매 ${md(o)} ${hm(S.ot)} 예상`:'예매가 열렸을 시기입니다')}</div></div>${!g.n&&o>now?`<a href="${cal(g)}" target="_blank" rel="noopener" aria-label="${g.o}전 예매일을 구글 캘린더에 넣기">알림</a>`:'<span></span>'}</div>`}).join('')}</div>`).join('')||'<p>남은 정규시즌 홈경기가 없습니다.</p>';
  $('od').textContent=S.od+'일 전';if(document.activeElement!=$('ot'))$('ot').value=S.ot;
 }
 const od=d=>{S.od=Math.min(14,Math.max(0,S.od+d));save();games()};
 $('om').onclick=()=>od(-1);$('op').onclick=()=>od(1);$('ot').onchange=e=>{if(e.target.value){S.ot=e.target.value;save();games()}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)games()});
+/* 켜 둔 화면도 1분마다 갱신: 끝난 경기(시작 2시간 30분 뒤)는 목록에서 빠짐 */
+setInterval(()=>{if(!document.hidden)games()},6e4);
 
 $('map').onclick=e=>{const z=e.target.closest('[data-z]');if(z)pick(z.dataset.z)};
 $('map').onkeydown=e=>{const z=e.target.closest('[data-z]');if(z&&(e.key=='Enter'||e.key==' ')){e.preventDefault();pick(z.dataset.z)}};
