@@ -105,6 +105,8 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}[hidden]{display:n
 details{border-top:1px solid var(--line);padding-top:6px}summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
 .rl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}.rl button,.rl input{min-height:44px;min-width:46px;border-radius:11px;border:1px solid var(--line);background:var(--pan);padding:0 10px}.rl input{width:140px}
 .nt{display:grid;gap:8px}.nt a{color:#ff8395}
+.nh{margin-top:34px}#nw a.n{display:block;padding:13px 0;border-top:1px solid var(--line);color:inherit;text-decoration:none}#nw a.n b{display:block;font-weight:600;line-height:1.45;word-break:keep-all;overflow-wrap:anywhere}#nw a.n span{color:var(--soft);font-size:14px}#nw a.n:hover b{text-decoration:underline}
+#nw button{width:100%;min-height:46px;border-radius:11px;border:1px solid var(--line);background:var(--pan);font-weight:600}#nw .nf{padding:12px 0 22px}#nw .nf a{color:#ff8395}
 </style>
 <section id="games"><div class="in">
 <h2>남은 홈경기 <small id="gn" style="font-size:.7em;font-weight:600;opacity:.75"></small></h2>
@@ -113,6 +115,8 @@ details{border-top:1px solid var(--line);padding-top:6px}summary{min-height:44px
 <details><summary>예매 시작일 기준 바꾸기</summary>
 <div class="rl"><span>경기</span><button id="om" aria-label="하루 줄이기">−</button><b id="od"></b><button id="op" aria-label="하루 늘리기">＋</button><input type="time" id="ot" aria-label="예매 시작 시각"></div>
 <p class="soft">9월 25일 경기는 9월 20일 15시, 12월 31일 경기는 12월 26일 15시에 예매가 열려 “5일 전 15시”로 계산했습니다.</p></details>
+<h2 class="nh">정관장 농구 뉴스</h2>
+<div id="nw"></div>
 <div class="nt soft">
 <p>예매 시작일은 예상이며, 멤버십 선예매는 더 빠를 수 있습니다. 일정은 2026년 12월 30일 <a href="https://www.kbl.or.kr/match/schedule" target="_blank" rel="noopener">KBL 공식 일정</a> 기준이고 플레이오프는 없습니다.</p>
 <p>온라인 예매는 경기 2시간 전까지 취소할 수 있습니다. 수수료는 10%이고 예매 당일 취소는 없습니다. 입장은 경기 1시간 30분 전부터입니다.</p>
@@ -306,6 +310,19 @@ $('om').onclick=()=>od(-1);$('op').onclick=()=>od(1);$('ot').onchange=e=>{if(e.t
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)games()});
 /* 켜 둔 화면도 1분마다 갱신: 끝난 경기(시작 2시간 30분 뒤)는 목록에서 빠짐 */
 setInterval(()=>{if(!document.hidden)games()},6e4);
+/* 뉴스: 깃허브 작업이 한 시간마다 언론사 RSS에서 모은 제목·매체·시각·링크. 못 읽으면 저장해 둔 목록을 날짜와 함께 보여 줌 */
+{const NU='https://raw.githubusercontent.com/dynamicmedi/dynamicmedi.github.io/anyang-news/news.json',NK='anyang-news-v1';
+let N={"checked":"2027-01-01T20:30+09:00","items":[{"t":"아듀 2026! 헬로 2027! 농구영신, 5,527명 관중 속 성황리에 마쳐","s":"바스켓코리아","d":"2027-01-01T16:57+09:00","u":"https://basketkorea.com/news/newsview.php?ncode=1065599843165118"},{"t":"\"산만했다\" 4분 14초 만에 허무하게 끝나버린 맥컬러의 농구영신","s":"루키","d":"2027-01-01T10:56+09:00","u":"https://www.rookie.co.kr/news/articleView.html?idxno=133647"},{"t":"2경기 턴오버 도합 ‘30개’ 삼성, 1라운드 모습은 어디로...","s":"바스켓코리아","d":"2027-01-01T10:40+09:00","u":"https://basketkorea.com/news/newsview.php?ncode=1065577238525680"},{"t":"\"팀에 딱 필요했던 선수\" 선두 질주 숨은 공신... 캡틴도 엄지 척! 3% 기적으로 안긴 루키→없었으면 어쩔 뻔했나","s":"루키","d":"2027-01-01T10:27+09:00","u":"https://www.rookie.co.kr/news/articleView.html?idxno=133644"},{"t":"프로농구 '농구영신' 안양서 2년 만에 매진…정관장도 승전고(종합)","s":"뉴시스","d":"2027-01-01T00:11+09:00","u":"https://www.newsis.com/view/NISX20261231_0003932011"},{"t":"프로농구 정관장, 삼성과 '농구영신' 완승…선두 굳히기 성공","s":"뉴시스","d":"2026-12-31T23:29+09:00","u":"https://www.newsis.com/view/NISX20261231_0003932010"}]},live=false,all=false,last=0;try{const c=JSON.parse(localStorage.getItem(NK));if(c&&c.checked>N.checked)N=c}catch(e){}
+const ago=d=>{const m=Math.max(0,Math.floor((Date.now()-Date.parse(d))/6e4));return m<60?(m||1)+'분 전':m<1440?Math.floor(m/60)+'시간 전':md(Date.parse(d))},el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e};
+const news=()=>{const b=$('nw'),l=N.items.filter(x=>/^https:\/\//.test(x.u));b.textContent='';
+ if(!l.length)b.append(el('p','soft','최근 기사가 없습니다.'));
+ for(const x of all?l.slice(0,20):l.slice(0,5)){const a=el('a','n');a.href=x.u;a.target='_blank';a.rel='noopener';a.append(el('b','',x.t),el('span','',x.s+' · '+ago(x.d)));b.append(a)}
+ if(!all&&l.length>5){const k=el('button','','기사 더 보기');k.onclick=()=>{all=true;news()};b.append(k)}
+ const c=Date.parse(N.checked),f=el('p','soft nf',`${md(c)} ${kst(c).getUTCHours()}시 ${kst(c).getUTCMinutes()}분에 확인한 목록입니다. `);
+ if(!live&&!location.hostname.endsWith('github.io')){const a=el('a','','깃허브 앱에서 최신 뉴스 보기');a.href='https://dynamicmedi.github.io/anyang-seat/';a.target='_blank';a.rel='noopener';f.append(a)}b.append(f)};
+const pull=async()=>{if(Date.now()-last<6e5)return;last=Date.now();try{const r=await fetch(NU);if(!r.ok)throw 0;const j=await r.json();if(!Array.isArray(j.items)||!j.checked)throw 0;N=j;live=true;try{localStorage.setItem(NK,JSON.stringify(j))}catch(e){}}catch(e){last=Date.now()-54e4}news()};
+news();pull();document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()})}
+
 
 $('map').onclick=e=>{const z=e.target.closest('[data-z]');if(z)pick(z.dataset.z)};
 $('map').onkeydown=e=>{const z=e.target.closest('[data-z]');if(z&&(e.key=='Enter'||e.key==' ')){e.preventDefault();pick(z.dataset.z)}};
