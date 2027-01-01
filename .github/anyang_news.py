@@ -16,6 +16,7 @@ KST = dt.timezone(dt.timedelta(hours=9))
 TEAM = re.compile('정관장|레드부스터스')
 OTHER = re.compile('배구|V-?리그|V-?League|레드스파크스|바둑|탁구|배드민턴', re.I)
 HOOP = re.compile('농구|KBL|쿼터|3점슛|리바운드|레드부스터스', re.I)
+RIVAL = re.compile('삼성|SK|LG|KT|KCC|DB|소노|가스공사|모비스')
 KEEP_DAYS, KEEP = 21, 30
 
 
@@ -55,7 +56,7 @@ def relevant(title, body, hoop_only):
     lead = body[:400]
     if TEAM.search(title):
         return hoop_only or bool(HOOP.search(title + ' ' + lead))
-    return hoop_only and len(TEAM.findall(lead)) >= 2
+    return hoop_only and not RIVAL.search(title) and len(TEAM.findall(lead)) >= 2
 
 
 def parse(name, raw, hoop_only):
@@ -91,6 +92,8 @@ def main(prev, dest):
     for x in sorted(items, key=lambda x: x['d'], reverse=True):
         k = re.sub(r'\W', '', x['t'])
         at = dt.datetime.fromisoformat(x['d'])
+        if not TEAM.search(x['t']) and RIVAL.search(x['t']):
+            continue  # 제목이 다른 팀 이야기
         if k in seen or x['u'] in seen or not (now - dt.timedelta(days=KEEP_DAYS) < at < now + dt.timedelta(hours=1)):
             continue
         seen |= {k, x['u']}
